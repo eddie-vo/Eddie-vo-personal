@@ -17,11 +17,16 @@ export function EddieVoHero() {
       {/* Cinematic vignette / gradient overlays for legibility */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/10 to-background/90"
+        className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/10 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 [background:radial-gradient(120%_90%_at_50%_40%,transparent_35%,rgba(0,0,0,0.75)_100%)]"
+        className="absolute inset-0 [background:radial-gradient(120%_90%_at_50%_40%,transparent_35%,rgba(0,0,0,0.55)_100%)]"
+      />
+      {/* Bottom third black gradient */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black via-black/70 to-transparent"
       />
 
       {/* Content */}
@@ -33,24 +38,10 @@ export function EddieVoHero() {
           </span>
         </header>
 
-        {/* Center row: left button — signature — right button */}
+        {/* Center row: nav buttons */}
         <div className="flex flex-1 items-center justify-center px-6">
           <div className="flex w-full max-w-4xl items-center justify-between gap-6">
             <NavButton href="/work" label="Work" align="left" />
-
-            <div className="flex flex-col items-center gap-3">
-              <div className="relative h-24 w-56 md:h-32 md:w-72">
-                <Image
-                  src="/eddie-vo-signature.png"
-                  alt="Eddie Vo signature"
-                  fill
-                  priority
-                  sizes="288px"
-                  className="object-contain"
-                />
-              </div>
-            </div>
-
             <NavButton href="/contact" label="Contact" align="right" />
           </div>
         </div>
@@ -58,7 +49,7 @@ export function EddieVoHero() {
         {/* Bottom caption */}
         <footer className="flex items-center justify-center pb-8 md:pb-10">
           <span className="text-[0.6rem] uppercase tracking-[0.4em] text-muted-foreground/60">
-            Est. MMXXV
+            Est. MCMLXXXVIII
           </span>
         </footer>
       </div>
