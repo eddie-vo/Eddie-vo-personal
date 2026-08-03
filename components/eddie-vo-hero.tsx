@@ -1,5 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
+import { AmbientParticles } from "@/components/ambient-particles"
 
 export function EddieVoHero() {
   return (
@@ -29,20 +30,29 @@ export function EddieVoHero() {
         className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black via-black/70 to-transparent"
       />
 
+      <AmbientParticles />
+
       {/* Content */}
       <div className="relative z-10 flex min-h-svh flex-col">
-        {/* Top label */}
-        <header className="flex items-center justify-center pt-8 md:pt-10">
-          <span className="text-[0.65rem] uppercase tracking-[0.5em] text-muted-foreground/80">
-            Eddie&nbsp;Vo
-          </span>
+        {/* Top signature */}
+        <header className="flex items-center justify-center pt-3 md:pt-4">
+          <div className="relative h-9 w-44 md:h-12 md:w-56">
+            <Image
+              src="/eddie-vo-signature.png"
+              alt="Eddie Vo"
+              fill
+              priority
+              sizes="224px"
+              className="object-contain drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)]"
+            />
+          </div>
         </header>
 
         {/* Center row: nav buttons */}
         <div className="flex flex-1 items-center justify-center px-6">
           <div className="flex w-full max-w-4xl items-center justify-between gap-6">
-            <NavButton href="/work" label="Work" align="left" />
-            <NavButton href="/contact" label="Contact" align="right" />
+            <CompanyLink />
+            <NavButton href="/contact" label="Eddie Vo, Person" align="right" />
           </div>
         </div>
 
@@ -54,6 +64,37 @@ export function EddieVoHero() {
         </footer>
       </div>
     </main>
+  )
+}
+
+function CompanyLink() {
+  return (
+    <Link
+      href="https://eddievo.co"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative inline-flex items-center gap-2 border-b border-foreground/20 pb-1 text-xs uppercase tracking-[0.35em] text-foreground/80 transition-colors duration-500 hover:border-foreground hover:text-foreground"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 left-0 h-9 w-9 origin-bottom scale-75 opacity-0 transition-all duration-500 ease-out group-hover:scale-100 group-hover:opacity-100 md:-top-14 md:h-10 md:w-10"
+      >
+        <Image
+          src="/ev-logo-white.png"
+          alt=""
+          fill
+          sizes="40px"
+          className="object-contain drop-shadow-[0_0_12px_rgba(255,255,255,0.25)]"
+        />
+      </span>
+      <span
+        aria-hidden="true"
+        className="inline-block transition-transform duration-500 group-hover:-translate-x-1"
+      >
+        {"\u2190"}
+      </span>
+      <span>Eddie Vo, Company</span>
+    </Link>
   )
 }
 
