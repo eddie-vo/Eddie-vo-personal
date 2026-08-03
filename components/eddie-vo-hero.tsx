@@ -12,7 +12,7 @@ export function EddieVoHero() {
         fill
         priority
         sizes="100vw"
-        className="object-cover object-top opacity-90"
+        className="object-cover object-top opacity-90 md:object-contain md:object-center"
       />
 
       {/* Cinematic vignette / gradient overlays for legibility */}
@@ -24,10 +24,10 @@ export function EddieVoHero() {
         aria-hidden="true"
         className="absolute inset-0 [background:radial-gradient(120%_90%_at_50%_40%,transparent_35%,rgba(0,0,0,0.55)_100%)]"
       />
-      {/* Bottom third black gradient */}
+      {/* Bottom fade — lighter on landscape so the torso stays visible */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black via-black/70 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black via-black/70 to-transparent md:h-1/4 md:via-black/40"
       />
 
       <AmbientParticles />
