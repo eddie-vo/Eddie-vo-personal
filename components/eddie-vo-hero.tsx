@@ -52,7 +52,7 @@ export function EddieVoHero() {
         <div className="flex flex-1 items-center justify-center px-6">
           <div className="flex w-full max-w-4xl items-center justify-between gap-6">
             <CompanyLink />
-            <NavButton href="/contact" label="Eddie Vo, Person" align="right" />
+            <NavButton href="/about" label="Eddie Vo, Person" align="right" />
           </div>
         </div>
 
