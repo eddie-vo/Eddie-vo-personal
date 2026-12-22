@@ -1,6 +1,6 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
+import { AmbientParticles } from '@/components/ambient-particles'
 import './globals.css'
 
 const cormorant = Cormorant_Garamond({
@@ -14,26 +14,67 @@ const inter = Inter({
   variable: '--font-sans',
 })
 
+const SITE_URL = 'https://eddievo.com'
+const SITE_DESCRIPTION =
+  'Operator and builder. The official personal site of Eddie Vo.'
+
 export const metadata: Metadata = {
-  title: 'Eddie Vo',
-  description: 'The official site of Eddie Vo.',
-  generator: 'v0.app',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Eddie Vo',
+    template: '%s — Eddie Vo',
+  },
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: SITE_URL,
+    siteName: 'Eddie Vo',
+    title: 'Eddie Vo',
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: '/eddie-vo.jpg',
+        width: 1024,
+        height: 1024,
+        alt: 'Portrait of Eddie Vo in a dark tailored suit',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Eddie Vo',
+    description: SITE_DESCRIPTION,
+    images: ['/eddie-vo.jpg'],
+  },
   icons: {
     icon: [
       {
         url: '/icon-light-32x32.png',
+        sizes: '32x32',
+        type: 'image/png',
         media: '(prefers-color-scheme: light)',
       },
       {
         url: '/icon-dark-32x32.png',
+        sizes: '32x32',
+        type: 'image/png',
         media: '(prefers-color-scheme: dark)',
       },
       {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
+        url: '/favicon.ico',
+        sizes: 'any',
       },
     ],
-    apple: '/apple-icon.png',
+    apple: [
+      {
+        url: '/apple-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
   },
 }
 
@@ -48,10 +89,13 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${cormorant.variable} bg-background`}>
+    <html
+      lang="en"
+      className={`dark ${inter.variable} ${cormorant.variable} bg-background`}
+    >
       <body className="antialiased font-sans">
+        <AmbientParticles />
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

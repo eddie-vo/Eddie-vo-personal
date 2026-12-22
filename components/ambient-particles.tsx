@@ -37,8 +37,7 @@ export function AmbientParticles() {
     const ctx = canvas.getContext("2d", { alpha: true })
     if (!ctx) return
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) return
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
 
     let raf = 0
     let particles: Particle[] = []
@@ -46,7 +45,7 @@ export function AmbientParticles() {
     let h = 0
     let dpr = 1
 
-    const resize = () => {
+    const syncSize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       w = window.innerWidth
       h = window.innerHeight
@@ -56,8 +55,14 @@ export function AmbientParticles() {
       canvas.style.height = `${h}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-      const count = Math.min(90, Math.floor((w * h) / 18000))
-      particles = Array.from({ length: count }, () => createParticle(w, h))
+      const targetCount = Math.min(90, Math.floor((w * h) / 18000))
+      if (particles.length < targetCount) {
+        for (let i = particles.length; i < targetCount; i++) {
+          particles.push(createParticle(w, h))
+        }
+      } else if (particles.length > targetCount) {
+        particles.length = targetCount
+      }
     }
 
     const draw = () => {
@@ -102,13 +107,46 @@ export function AmbientParticles() {
       raf = requestAnimationFrame(draw)
     }
 
-    resize()
-    raf = requestAnimationFrame(draw)
-    window.addEventListener("resize", resize)
+    const start = () => {
+      if (motionQuery.matches || document.hidden || raf) return
+      raf = requestAnimationFrame(draw)
+    }
+
+    const stop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    const onMotionChange = () => {
+      if (motionQuery.matches) {
+        stop()
+        ctx.clearRect(0, 0, w, h)
+      } else {
+        start()
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop()
+      } else {
+        start()
+      }
+    }
+
+    syncSize()
+    start()
+    window.addEventListener("resize", syncSize)
+    motionQuery.addEventListener("change", onMotionChange)
+    document.addEventListener("visibilitychange", onVisibilityChange)
 
     return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener("resize", resize)
+      stop()
+      window.removeEventListener("resize", syncSize)
+      motionQuery.removeEventListener("change", onMotionChange)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
     }
   }, [])
 
@@ -116,7 +154,7 @@ export function AmbientParticles() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[5] mix-blend-screen"
+      className="pointer-events-none fixed inset-0 z-[5] mix-blend-screen"
     />
   )
 }
