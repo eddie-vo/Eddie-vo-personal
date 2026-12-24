@@ -48,6 +48,8 @@ export function EddieVoHero() {
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
   const [reducedMotion, setReducedMotion] = useState(false)
+  const [videoEnded, setVideoEnded] = useState(false)
+  const [videoUnmounted, setVideoUnmounted] = useState(false)
 
   // Portrait/video cursor spotlight + gentle parallax refs (zero React re-renders per frame)
   const heroStageRef = useRef<HTMLElement>(null)
@@ -73,9 +75,11 @@ export function EddieVoHero() {
 
       if (reduced) {
         video.pause()
+        setVideoEnded(true)
       } else {
         video.play().catch(() => {
-          // Autoplay blocked (e.g. iOS Low Power Mode) — poster remains visible
+          // Autoplay blocked (e.g. iOS Low Power Mode) — seamlessly reveal static portrait
+          setVideoEnded(true)
         })
       }
     }
@@ -84,6 +88,13 @@ export function EddieVoHero() {
     motionQuery.addEventListener("change", syncPlayback)
     return () => motionQuery.removeEventListener("change", syncPlayback)
   }, [])
+
+  // Unmount video element after its 1.2s cross-fade completes to free hardware decoder
+  useEffect(() => {
+    if (!videoEnded) return
+    const timer = window.setTimeout(() => setVideoUnmounted(true), 1300)
+    return () => window.clearTimeout(timer)
+  }, [videoEnded])
 
   useEffect(() => {
     const updateClock = () => {
@@ -243,41 +254,51 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* Looping Full-Bleed Hero Video (Safari/iOS compatible — no CSS mask over hardware video layer) */}
+          {/* One-Shot Hero Video Cross-Fading Seamlessly Into Pixel-Matched Portrait */}
           <div
             ref={portraitWrapRef}
-            className="pointer-events-none absolute inset-0 z-[1] flex items-end justify-center transition-transform duration-500 ease-out will-change-transform"
+            className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out will-change-transform"
           >
-            {reducedMotion ? (
-              <div
-                className="relative h-full w-full md:aspect-square md:w-auto md:max-w-full"
-                style={{
-                  maskImage:
-                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-                }}
-              >
-                <Image
-                  src="/eddie-vo.jpg"
-                  alt="Portrait of Eddie Vo in a dark tailored suit"
-                  fill
-                  priority
-                  sizes="(min-width: 768px) 92vh, 100vw"
-                  className="object-cover object-top opacity-90 md:object-contain md:object-bottom"
-                />
-              </div>
-            ) : (
+            {/* Always-mounted static portrait sized to match 16:9 object-cover video center 1:1 */}
+            <div
+              className="relative aspect-square h-full min-h-[56.25vw] shrink-0"
+              style={{
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+              }}
+            >
+              <Image
+                src="/eddie-vo.jpg"
+                alt="Portrait of Eddie Vo in a dark tailored suit"
+                fill
+                priority
+                sizes="(min-width: 768px) 100vh, 100vw"
+                className="object-cover object-center opacity-95"
+              />
+            </div>
+
+            {/* One-shot 16:9 hero video: plays once, then dissolves smoothly into portrait */}
+            {!reducedMotion && !videoUnmounted && (
               <video
                 ref={videoRef}
                 poster="/eddie-vo.jpg"
                 autoPlay
-                loop
                 muted
                 playsInline
                 preload="auto"
                 aria-hidden="true"
-                className="h-full w-full object-cover object-center opacity-95"
+                onTimeUpdate={(e) => {
+                  const v = e.currentTarget
+                  if (v.duration > 0 && v.duration - v.currentTime <= 0.75) {
+                    setVideoEnded(true)
+                  }
+                }}
+                onEnded={() => setVideoEnded(true)}
+                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-in-out ${
+                  videoEnded ? "opacity-0" : "opacity-95"
+                }`}
               >
                 <source src="/eddie-vo-hero.mp4" type="video/mp4" />
               </video>
