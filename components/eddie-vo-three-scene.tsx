@@ -109,10 +109,10 @@ const STAGE_FRAGMENT_SHADER = /* glsl */ `
       ? mix(neutralLight, champagneLight, uSideBias)
       : mix(neutralLight, platinumLight, -uSideBias);
 
-    float density = smoothstep(0.22, 0.88, silk);
-    vec3 col = vec3(0.024, 0.024, 0.026);
-    col += activeTint * density * (0.055 + 0.16 * beamCone + 0.15 * cursorSpot);
-    col += activeTint * cursorSpot * 0.055;
+    float density = smoothstep(0.26, 0.88, silk);
+    vec3 col = vec3(0.014, 0.014, 0.016);
+    col += activeTint * density * (0.032 + 0.14 * beamCone + 0.14 * cursorSpot);
+    col += activeTint * cursorSpot * 0.048;
     col += activeTint * waveGlow * (0.14 + 0.12 * density);
 
     // Subtle film grain to prevent banding on dark OLED displays

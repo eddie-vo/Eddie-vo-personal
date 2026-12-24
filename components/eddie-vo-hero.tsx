@@ -211,19 +211,35 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* Crisp Undistorted Portrait Centerpiece with Parallax & Cursor Studio Light */}
+          {/* Crisp Undistorted Portrait Centerpiece with Seamless Edge Feathering & Parallax */}
           <div
             ref={portraitWrapRef}
-            className="pointer-events-none absolute inset-x-0 bottom-0 top-16 z-[1] transition-transform duration-500 ease-out will-change-transform md:top-20"
+            className="pointer-events-none absolute inset-x-0 bottom-0 top-16 z-[1] flex items-end justify-center transition-transform duration-500 ease-out will-change-transform md:top-20"
+            style={{
+              maskImage:
+                "linear-gradient(to bottom, transparent 0%, black 10%, black 76%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent 0%, black 10%, black 76%, transparent 100%)",
+            }}
           >
-            <Image
-              src="/eddie-vo.jpg"
-              alt="Portrait of Eddie Vo in a dark tailored suit"
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover object-top opacity-90 md:object-contain md:object-bottom"
-            />
+            <div
+              className="relative h-full w-full md:aspect-square md:w-auto md:max-w-full"
+              style={{
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+              }}
+            >
+              <Image
+                src="/eddie-vo.jpg"
+                alt="Portrait of Eddie Vo in a dark tailored suit"
+                fill
+                priority
+                sizes="(min-width: 768px) 92vh, 100vw"
+                className="object-cover object-top opacity-95 md:object-contain md:object-bottom"
+              />
+            </div>
           </div>
 
           {/* Cursor-tracked soft studio key-light over portrait */}
