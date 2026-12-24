@@ -795,7 +795,7 @@ export function EddieVoHero() {
             </div>
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-              {/* Lead Featured Essay */}
+              {/* Lead Featured Essay with Editorial Cover Image */}
               <div className="lg:col-span-7">
                 <SpotlightTiltCard
                   id="blog-featured-card"
@@ -806,28 +806,41 @@ export function EddieVoHero() {
                   <Link
                     href={`/blog/${featuredPost.slug}`}
                     data-magnetic
-                    className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                    className="group flex h-full flex-col justify-between focus-visible:outline-none"
                   >
                     <div>
-                      <div className="mb-10 flex flex-wrap items-center justify-between gap-4 text-[0.62rem] uppercase tracking-[0.42em]">
-                        <span className="text-champagne">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.08] bg-black">
+                        <Image
+                          src={featuredPost.coverImage.src}
+                          alt={featuredPost.coverImage.alt}
+                          fill
+                          sizes="(min-width: 1024px) 620px, 100vw"
+                          className="object-cover object-center opacity-90 transition-transform duration-700 ease-out group-hover:scale-[1.04] group-hover:opacity-100"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-transparent to-black/30"
+                        />
+                        <span className="absolute left-6 top-5 text-[0.6rem] uppercase tracking-[0.44em] text-champagne md:left-8 md:top-6">
                           Featured &middot; {featuredPost.category}
-                        </span>
-                        <span className="text-muted-foreground/75">
-                          {formatJournalDate(featuredPost.publishedAt)} &middot;{" "}
-                          {featuredPost.readingTime}
                         </span>
                       </div>
 
-                      <h3 className="mb-5 font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne sm:text-4xl">
-                        {featuredPost.title}
-                      </h3>
-                      <p className="max-w-xl font-serif text-lg font-light leading-relaxed text-foreground/75">
-                        {featuredPost.excerpt}
-                      </p>
+                      <div className="p-8 pb-6 md:p-10 md:pb-8">
+                        <p className="mb-4 text-[0.62rem] uppercase tracking-[0.42em] text-muted-foreground/75">
+                          {formatJournalDate(featuredPost.publishedAt)} &middot;{" "}
+                          {featuredPost.readingTime}
+                        </p>
+                        <h3 className="mb-4 font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne sm:text-4xl">
+                          {featuredPost.title}
+                        </h3>
+                        <p className="max-w-xl font-serif text-lg font-light leading-relaxed text-foreground/75">
+                          {featuredPost.excerpt}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="mt-14 flex items-center justify-between border-t border-white/[0.08] pt-6">
+                    <div className="mx-8 mb-8 mt-6 flex items-center justify-between border-t border-white/[0.08] pt-6 md:mx-10 md:mb-10">
                       <span className="text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
                         Read Essay
                       </span>
@@ -842,7 +855,7 @@ export function EddieVoHero() {
                 </SpotlightTiltCard>
               </div>
 
-              {/* Secondary Stacked Entries */}
+              {/* Secondary Stacked Entries with Editorial Thumbnails */}
               <div
                 data-reveal
                 className="flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08] opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 lg:col-span-5"
@@ -852,27 +865,43 @@ export function EddieVoHero() {
                     key={post.slug}
                     href={`/blog/${post.slug}`}
                     data-magnetic
-                    className="group flex flex-1 flex-col justify-between py-8 transition-colors duration-300 focus-visible:outline-none"
+                    className="group flex flex-1 flex-col justify-between gap-6 py-8 transition-colors duration-300 focus-visible:outline-none"
                   >
-                    <div>
-                      <div className="mb-4 flex items-center justify-between text-[0.62rem] uppercase tracking-[0.42em]">
-                        <span className="text-champagne/85">
-                          {post.numeral} &middot; {post.category}
-                        </span>
-                        <span className="text-muted-foreground/70">
-                          {post.readingTime}
-                        </span>
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[2px] border border-white/10 bg-black sm:aspect-[4/3] sm:w-36">
+                        <Image
+                          src={post.coverImage.src}
+                          alt={post.coverImage.alt}
+                          fill
+                          sizes="(min-width: 640px) 144px, 100vw"
+                          className="object-cover object-center opacity-85 transition-transform duration-700 ease-out group-hover:scale-105 group-hover:opacity-100"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent"
+                        />
                       </div>
 
-                      <h3 className="mb-3 font-serif text-2xl font-light tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne">
-                        {post.title}
-                      </h3>
-                      <p className="font-serif text-base font-light leading-relaxed text-foreground/65">
-                        {post.excerpt}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-3 flex items-center justify-between gap-2 text-[0.6rem] uppercase tracking-[0.4em]">
+                          <span className="text-champagne/85">
+                            {post.numeral} &middot; {post.category}
+                          </span>
+                          <span className="text-muted-foreground/70">
+                            {post.readingTime}
+                          </span>
+                        </div>
+
+                        <h3 className="mb-2.5 font-serif text-2xl font-light leading-snug tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne">
+                          {post.title}
+                        </h3>
+                        <p className="font-serif text-base font-light leading-relaxed text-foreground/65">
+                          {post.excerpt}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between text-[0.65rem] uppercase tracking-[0.36em] text-muted-foreground">
+                    <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.36em] text-muted-foreground">
                       <span>{formatJournalDate(post.publishedAt)}</span>
                       <span className="text-foreground/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-champagne">
                         Read {"\u2192"}

@@ -7,6 +7,10 @@ export type JournalPost = {
   publishedAt: string
   readingTime: string
   featured?: boolean
+  coverImage: {
+    src: string
+    alt: string
+  }
   body: string[]
 }
 
@@ -21,6 +25,10 @@ export const JOURNAL_POSTS: JournalPost[] = [
     publishedAt: "2026-12-18",
     readingTime: "4 min read",
     featured: true,
+    coverImage: {
+      src: "/blog/quiet-compounding-in-a-noisy-decade.webp",
+      alt: "Monumental concrete and travertine colonnade illuminated by a single shaft of warm light",
+    },
     body: [
       "Most modern ambition is performed rather than practiced. Announcements arrive before products, opinions travel faster than results, and urgency is routinely mistaken for momentum.",
       "Yet nearly every enduring enterprise shares a quieter signature: a small group of operators solving concrete problems with uncommon consistency over a long enough horizon that luck becomes irrelevant.",
@@ -37,6 +45,10 @@ export const JOURNAL_POSTS: JournalPost[] = [
       "True quality is decided in the unseen layers — the structure beneath the surface, the discipline of finishing, and the private pact you keep with your own work.",
     publishedAt: "2026-12-04",
     readingTime: "3 min read",
+    coverImage: {
+      src: "/blog/the-standard-nobody-sees.webp",
+      alt: "Precision mechanical watch movement in brushed titanium and brass resting on dark slate",
+    },
     body: [
       "Anyone can polish what sits in the spotlight. The real test of an operator or builder is how they treat the seams nobody is likely to inspect.",
       "When you cut corners in private, the compromise rarely stays isolated. It quietly lowers the ceiling of what you consider acceptable next week, and the week after that.",
@@ -52,6 +64,10 @@ export const JOURNAL_POSTS: JournalPost[] = [
       "Desire sets the direction; discipline builds the vessel capable of surviving the distance. Without both, ambition either stalls or burns out.",
     publishedAt: "2026-11-19",
     readingTime: "3 min read",
+    coverImage: {
+      src: "/blog/between-discipline-and-desire.webp",
+      alt: "Black leather notebook and brushed brass pen on a dark marble desk under warm tungsten light",
+    },
     body: [
       "Discipline alone can build an efficient cage. Desire alone produces heat without form. The craft of a deliberate life lives in the tension between the two.",
       "Structure exists to protect what matters most — your energy, your focus, your conviction — so that when the right opportunity appears, you have the clarity and stamina to act decisively.",

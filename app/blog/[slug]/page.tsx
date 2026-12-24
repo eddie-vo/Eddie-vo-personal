@@ -33,6 +33,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: post.excerpt,
       publishedTime: post.publishedAt,
       authors: ["Eddie Vo"],
+      images: [
+        {
+          url: post.coverImage.src,
+          width: 1280,
+          height: 720,
+          alt: post.coverImage.alt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [post.coverImage.src],
     },
   }
 }
@@ -47,6 +61,7 @@ export default async function BlogPostPage({ params }: Props) {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt,
+    image: `https://eddievo.com${post.coverImage.src}`,
     datePublished: post.publishedAt,
     author: {
       "@type": "Person",
@@ -97,24 +112,39 @@ export default async function BlogPostPage({ params }: Props) {
       </header>
 
       <main>
-        {/* Obsidian Article Masthead */}
+        {/* Obsidian Article Masthead + Featured Cover Image */}
         <section className="bg-[#080809] text-foreground">
-          <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
-            <p className="mb-6 flex flex-wrap items-center gap-3 text-[0.65rem] uppercase tracking-[0.44em] text-champagne/90">
-              <span>{post.numeral}</span>
-              <span aria-hidden="true" className="h-px w-6 bg-champagne/45" />
-              <span>{post.category}</span>
-              <span className="text-muted-foreground/70">
-                &middot; {formatJournalDate(post.publishedAt)} &middot;{" "}
-                {post.readingTime}
-              </span>
-            </p>
-            <h1 className="font-serif text-4xl font-light leading-[1.18] tracking-wide text-foreground sm:text-5xl">
-              {post.title}
-            </h1>
-            <p className="mt-6 font-serif text-xl font-light leading-relaxed text-foreground/65">
-              {post.excerpt}
-            </p>
+          <div className="mx-auto max-w-4xl px-6 pb-16 pt-20 md:px-10 md:pb-20 md:pt-28">
+            <div className="mx-auto max-w-3xl">
+              <p className="mb-6 flex flex-wrap items-center gap-3 text-[0.65rem] uppercase tracking-[0.44em] text-champagne/90">
+                <span>{post.numeral}</span>
+                <span aria-hidden="true" className="h-px w-6 bg-champagne/45" />
+                <span>{post.category}</span>
+                <span className="text-muted-foreground/70">
+                  &middot; {formatJournalDate(post.publishedAt)} &middot;{" "}
+                  {post.readingTime}
+                </span>
+              </p>
+              <h1 className="font-serif text-4xl font-light leading-[1.18] tracking-wide text-foreground sm:text-5xl">
+                {post.title}
+              </h1>
+              <p className="mt-6 font-serif text-xl font-light leading-relaxed text-foreground/65">
+                {post.excerpt}
+              </p>
+            </div>
+
+            <figure className="mt-12 overflow-hidden rounded-[2px] border border-white/10 bg-black shadow-[0_24px_64px_rgba(0,0,0,0.6)]">
+              <div className="relative aspect-[16/9] w-full">
+                <Image
+                  src={post.coverImage.src}
+                  alt={post.coverImage.alt}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 896px, 100vw"
+                  className="object-cover object-center"
+                />
+              </div>
+            </figure>
           </div>
         </section>
 

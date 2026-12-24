@@ -74,26 +74,31 @@ export default function BlogIndexPage() {
                 <article key={post.slug} className="group">
                   <Link
                     href={`/blog/${post.slug}`}
-                    className="flex flex-col gap-6 py-10 transition-colors duration-300 md:flex-row md:items-baseline md:justify-between md:py-12"
+                    className="flex flex-col gap-6 py-10 transition-colors duration-300 md:flex-row md:items-center md:gap-10 md:py-12"
                   >
-                    <div className="flex items-baseline gap-6 md:w-7/12">
-                      <span className="w-7 shrink-0 font-serif text-sm italic tracking-widest text-[#8b693c]">
-                        {post.numeral}
-                      </span>
-                      <div>
-                        <p className="mb-2.5 text-[0.62rem] uppercase tracking-[0.42em] text-[#0d0d0f]/55">
-                          {post.category} &middot;{" "}
-                          {formatJournalDate(post.publishedAt)} &middot;{" "}
-                          {post.readingTime}
-                        </p>
-                        <h2 className="font-serif text-2xl font-light tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c] sm:text-3xl">
-                          {post.title}
-                        </h2>
-                      </div>
+                    <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[2px] border border-black/15 bg-[#0b0b0d] md:w-64">
+                      <Image
+                        src={post.coverImage.src}
+                        alt={post.coverImage.alt}
+                        fill
+                        sizes="(min-width: 768px) 256px, 100vw"
+                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                      />
                     </div>
 
-                    <div className="pl-13 md:w-5/12 md:pl-8">
-                      <p className="font-serif text-base font-light leading-relaxed text-[#0d0d0f]/70">
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-2.5 text-[0.62rem] uppercase tracking-[0.42em] text-[#0d0d0f]/55">
+                        <span className="font-serif italic text-[#8b693c]">
+                          {post.numeral}
+                        </span>{" "}
+                        &middot; {post.category} &middot;{" "}
+                        {formatJournalDate(post.publishedAt)} &middot;{" "}
+                        {post.readingTime}
+                      </p>
+                      <h2 className="mb-3 font-serif text-2xl font-light tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c] sm:text-3xl">
+                        {post.title}
+                      </h2>
+                      <p className="max-w-2xl font-serif text-base font-light leading-relaxed text-[#0d0d0f]/70">
                         {post.excerpt}
                       </p>
                       <span className="mt-4 inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.36em] text-[#0d0d0f]/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#8b693c]">
