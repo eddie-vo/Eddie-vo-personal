@@ -47,11 +47,37 @@ export function EddieVoHero() {
   const [activePrinciple, setActivePrinciple] = useState<number>(0)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
+  const [videoReady, setVideoReady] = useState(false)
 
-  // Portrait cursor spotlight + gentle parallax refs (zero React re-renders per frame)
+  // Portrait/video cursor spotlight + gentle parallax refs (zero React re-renders per frame)
   const heroStageRef = useRef<HTMLElement>(null)
   const portraitWrapRef = useRef<HTMLDivElement>(null)
   const portraitLightRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const syncPlayback = () => {
+      if (motionQuery.matches) {
+        video.pause()
+        setVideoReady(false)
+      } else {
+        if (video.readyState >= 3) {
+          setVideoReady(true)
+        }
+        video.play().catch(() => {
+          // Autoplay blocked by browser policy — poster/fallback stays visible
+        })
+      }
+    }
+
+    syncPlayback()
+    motionQuery.addEventListener("change", syncPlayback)
+    return () => motionQuery.removeEventListener("change", syncPlayback)
+  }, [])
 
   useEffect(() => {
     const updateClock = () => {
@@ -211,19 +237,22 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* Crisp Undistorted Portrait Centerpiece with Seamless Edge Feathering & Parallax */}
+          {/* Looping Full-Bleed Hero Video with Instant Portrait Fallback & Seamless Feathering */}
           <div
             ref={portraitWrapRef}
-            className="pointer-events-none absolute inset-x-0 bottom-0 top-16 z-[1] flex items-end justify-center transition-transform duration-500 ease-out will-change-transform md:top-20"
+            className="pointer-events-none absolute inset-0 z-[1] flex items-end justify-center transition-transform duration-500 ease-out will-change-transform"
             style={{
               maskImage:
-                "linear-gradient(to bottom, transparent 0%, black 10%, black 76%, transparent 100%)",
+                "linear-gradient(to bottom, transparent 0%, black 12%, black 80%, transparent 100%)",
               WebkitMaskImage:
-                "linear-gradient(to bottom, transparent 0%, black 10%, black 76%, transparent 100%)",
+                "linear-gradient(to bottom, transparent 0%, black 12%, black 80%, transparent 100%)",
             }}
           >
+            {/* Instant static fallback while video buffers or when reduced-motion is preferred */}
             <div
-              className="relative h-full w-full md:aspect-square md:w-auto md:max-w-full"
+              className={`relative h-full w-full transition-opacity duration-700 md:aspect-square md:w-auto md:max-w-full ${
+                videoReady ? "opacity-0" : "opacity-90"
+              }`}
               style={{
                 maskImage:
                   "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
@@ -237,9 +266,26 @@ export function EddieVoHero() {
                 fill
                 priority
                 sizes="(min-width: 768px) 92vh, 100vw"
-                className="object-cover object-top opacity-95 md:object-contain md:object-bottom"
+                className="object-cover object-top md:object-contain md:object-bottom"
               />
             </div>
+
+            {/* Full-bleed 16:9 looping hero video */}
+            <video
+              ref={videoRef}
+              src="/eddie-vo-hero.mp4"
+              poster="/eddie-vo.jpg"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              onCanPlay={() => setVideoReady(true)}
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+                videoReady ? "opacity-95" : "opacity-0"
+              }`}
+            />
           </div>
 
           {/* Cursor-tracked soft studio key-light over portrait */}
