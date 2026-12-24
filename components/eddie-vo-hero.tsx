@@ -59,6 +59,7 @@ export function EddieVoHero() {
   const portraitLightRef = useRef<HTMLDivElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const hasStartedVideoRef = useRef(false)
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -68,18 +69,20 @@ export function EddieVoHero() {
       const video = videoRef.current
       if (!video) return
 
-      // Safari/iOS requires muted + playsinline set imperatively before play()
-      video.defaultMuted = true
-      video.muted = true
-      video.playsInline = true
-      video.setAttribute("muted", "")
-      video.setAttribute("playsinline", "")
-      video.setAttribute("webkit-playsinline", "")
-
       if (reduced) {
         video.pause()
         setVideoEnded(true)
-      } else {
+        return
+      }
+
+      if (hasStartedVideoRef.current || video.ended) return
+      hasStartedVideoRef.current = true
+
+      // Safari/iOS requires muted + playsinline before play()
+      video.defaultMuted = true
+      video.muted = true
+      video.playsInline = true
+      if (video.paused) {
         video.play().catch(() => {
           // Autoplay blocked (e.g. iOS Low Power Mode) — seamlessly reveal static portrait
           setVideoEnded(true)
@@ -92,10 +95,10 @@ export function EddieVoHero() {
     return () => motionQuery.removeEventListener("change", syncPlayback)
   }, [])
 
-  // Unmount video element after its 1.2s cross-fade completes to free hardware decoder
+  // Unmount video element after its 900ms cross-fade completes to free hardware decoder
   useEffect(() => {
     if (!videoEnded) return
-    const timer = window.setTimeout(() => setVideoUnmounted(true), 1300)
+    const timer = window.setTimeout(() => setVideoUnmounted(true), 1000)
     return () => window.clearTimeout(timer)
   }, [videoEnded])
 
@@ -346,7 +349,7 @@ export function EddieVoHero() {
                 />
               </div>
 
-              {/* One-shot 16:9 hero video: plays once, then dissolves smoothly into portrait */}
+              {/* Single-gust hero video: plays one round (~1.85s), then dissolves smoothly into portrait */}
               {!reducedMotion && !videoUnmounted && (
                 <video
                   ref={videoRef}
@@ -358,12 +361,12 @@ export function EddieVoHero() {
                   aria-hidden="true"
                   onTimeUpdate={(e) => {
                     const v = e.currentTarget
-                    if (v.duration > 0 && v.duration - v.currentTime <= 0.75) {
+                    if (v.currentTime >= 1.85) {
                       setVideoEnded(true)
                     }
                   }}
                   onEnded={() => setVideoEnded(true)}
-                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-in-out ${
+                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[900ms] ease-in-out ${
                     videoEnded ? "opacity-0" : "opacity-95"
                   }`}
                 >
