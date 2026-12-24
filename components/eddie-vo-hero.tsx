@@ -14,6 +14,7 @@ import {
   EddieVoThreeScene,
   type HeroFocusSide,
 } from "@/components/eddie-vo-three-scene"
+import { JOURNAL_POSTS, formatJournalDate } from "@/lib/journal"
 
 const PRINCIPLES = [
   {
@@ -42,9 +43,52 @@ const PRINCIPLES = [
   },
 ] as const
 
+const YOUTUBE_EPISODES = [
+  {
+    id: "yt-ep-01",
+    episode: "EP. 01",
+    category: "Operating",
+    title: "Building Quietly: Systems That Compound Without Noise",
+    duration: "14:20",
+    featured: true,
+    summary:
+      "A candid breakdown of how we structure operations, protect deep work, and design companies built to endure.",
+  },
+  {
+    id: "yt-ep-02",
+    episode: "EP. 02",
+    category: "Ventures",
+    title: "Inside Eddie Vo, Company — How We Decide What to Build",
+    duration: "11:05",
+    summary:
+      "The filters, constraints, and long-horizon criteria behind every new project and partnership.",
+  },
+  {
+    id: "yt-ep-03",
+    episode: "EP. 03",
+    category: "Craft",
+    title: "Obsessing Over the Details Nobody Notices",
+    duration: "09:42",
+    summary:
+      "Why private standards dictate public outcomes across design, leadership, and personal discipline.",
+  },
+  {
+    id: "yt-ep-04",
+    episode: "EP. 04",
+    category: "Notes",
+    title: "Discipline & Desire: Structuring a High-Output Week",
+    duration: "12:18",
+    summary:
+      "Routines, energy management, and the non-negotiables that keep execution sharp over years.",
+  },
+] as const
+
 export function EddieVoHero() {
   const [focusSide, setFocusSide] = useState<HeroFocusSide>("none")
   const [activePrinciple, setActivePrinciple] = useState<number>(0)
+  const [activeEpisodeId, setActiveEpisodeId] = useState<string>(
+    YOUTUBE_EPISODES[0].id,
+  )
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
   const [reducedMotion, setReducedMotion] = useState(false)
@@ -60,6 +104,9 @@ export function EddieVoHero() {
   const progressBarRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const hasStartedVideoRef = useRef(false)
+
+  const featuredPost = JOURNAL_POSTS[0]
+  const secondaryPosts = JOURNAL_POSTS.slice(1)
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -177,7 +224,7 @@ export function EddieVoHero() {
           }
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -48px 0px" },
+      { threshold: 0.12, rootMargin: "0px 0px -48px 0px" },
     )
 
     nodes.forEach((n) => observer.observe(n))
@@ -232,11 +279,11 @@ export function EddieVoHero() {
       {/* Precision magnetic reticle cursor on desktop pointers */}
       <MagneticReticle />
 
-      {/* Top Editorial Header — borderless over hero, frosted obsidian on scroll */}
+      {/* Top Editorial Header — borderless over dark hero, frosted obsidian over white/black sections */}
       <header
         className={`fixed inset-x-0 top-0 z-40 transition-all duration-700 ${
           isScrolled
-            ? "border-b border-white/[0.06] bg-background/75 backdrop-blur-xl"
+            ? "border-b border-white/[0.08] bg-[#080809]/88 backdrop-blur-xl"
             : "border-b border-transparent bg-transparent"
         }`}
       >
@@ -263,21 +310,37 @@ export function EddieVoHero() {
 
           <nav
             aria-label="Section navigation"
-            className="flex items-center gap-7 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground"
+            className="flex items-center gap-6 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground md:gap-7"
           >
             <a
               id="nav-link-worlds"
               href="#worlds"
               data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
+              className="hidden transition-colors duration-300 hover:text-foreground sm:inline-block"
             >
               Worlds
+            </a>
+            <a
+              id="nav-link-journal"
+              href="#blog"
+              data-magnetic
+              className="transition-colors duration-300 hover:text-foreground"
+            >
+              Journal
+            </a>
+            <a
+              id="nav-link-watch"
+              href="#watch"
+              data-magnetic
+              className="transition-colors duration-300 hover:text-foreground"
+            >
+              Watch
             </a>
             <a
               id="nav-link-ethos"
               href="#ethos"
               data-magnetic
-              className="hidden transition-colors duration-300 hover:text-foreground sm:inline-block"
+              className="hidden transition-colors duration-300 hover:text-foreground md:inline-block"
             >
               Ethos
             </a>
@@ -307,7 +370,7 @@ export function EddieVoHero() {
 
       <main className="relative z-10">
         {/* =========================================================
-            HERO STAGE — Full-Viewport Chiaroscuro Split-Portal
+            HERO STAGE — [BLACK] Full-Viewport Chiaroscuro Split-Portal
            ========================================================= */}
         <section
           ref={heroStageRef}
@@ -320,7 +383,7 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* Scroll-linked depth wrapper around one-shot video → pixel-matched feathered portrait */}
+          {/* Scroll-linked depth wrapper around single-gust video → pixel-matched feathered portrait */}
           <div
             ref={heroMediaRef}
             className="pointer-events-none absolute inset-0 z-[1] will-change-transform"
@@ -329,7 +392,6 @@ export function EddieVoHero() {
               ref={portraitWrapRef}
               className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out will-change-transform"
             >
-              {/* Always-mounted static portrait sized to match 16:9 object-cover video center 1:1 */}
               <div
                 className="relative aspect-square h-full min-h-[56.25vw] shrink-0"
                 style={{
@@ -349,7 +411,6 @@ export function EddieVoHero() {
                 />
               </div>
 
-              {/* Single-gust hero video: plays one round (~1.85s), then dissolves smoothly into portrait */}
               {!reducedMotion && !videoUnmounted && (
                 <video
                   ref={videoRef}
@@ -376,14 +437,12 @@ export function EddieVoHero() {
             </div>
           </div>
 
-          {/* Cursor-tracked soft studio key-light over portrait */}
           <div
             ref={portraitLightRef}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-[2] mix-blend-soft-light transition-opacity duration-500"
           />
 
-          {/* Cinematic Chiaroscuro Vignettes */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-background/80 via-transparent to-background"
@@ -397,7 +456,6 @@ export function EddieVoHero() {
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-48 bg-gradient-to-t from-background via-background/85 to-transparent"
           />
 
-          {/* Top subtle editorial coordinates */}
           <div
             className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
             style={{ animationDelay: "120ms" }}
@@ -408,10 +466,8 @@ export function EddieVoHero() {
             </span>
           </div>
 
-          {/* Center Left / Right Magnetic Split-Portals */}
           <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end px-6 pb-12 sm:items-center sm:pb-0 md:px-12">
             <div className="flex w-full flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center sm:gap-8">
-              {/* Portal 01: Company */}
               <MagneticWrapper
                 className={`editorial-enter transition-opacity duration-500 ${
                   focusSide === "person" ? "sm:opacity-35" : "opacity-100"
@@ -430,7 +486,6 @@ export function EddieVoHero() {
                   onBlur={() => setFocusSide("none")}
                   className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/40 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-white/25 hover:bg-black/60 focus-visible:border-white/40 focus-visible:outline-none sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
                 >
-                  {/* Floating EV Monogram Reveal */}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none mb-2.5 hidden h-9 w-9 origin-bottom-left scale-75 opacity-0 transition-all duration-500 ease-out group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 sm:block"
@@ -473,7 +528,6 @@ export function EddieVoHero() {
                 </a>
               </MagneticWrapper>
 
-              {/* Portal 02: Person */}
               <MagneticWrapper
                 className={`editorial-enter transition-opacity duration-500 sm:text-right ${
                   focusSide === "company" ? "sm:opacity-35" : "opacity-100"
@@ -525,7 +579,6 @@ export function EddieVoHero() {
             </div>
           </div>
 
-          {/* Bottom Animated Scroll Cue */}
           <div
             className="editorial-enter relative z-10 flex flex-col items-center pb-7"
             style={{ animationDelay: "520ms" }}
@@ -546,327 +599,653 @@ export function EddieVoHero() {
         </section>
 
         {/* =========================================================
-            SECTION 01 — DUALITIES (Watchmaker Monolith Panels)
+            SECTION 01 — DUALITIES [WARM EDITORIAL WHITE]
            ========================================================= */}
         <section
           id="worlds"
           aria-labelledby="worlds-heading"
-          className="relative mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40"
+          className="relative bg-[#f6f4ef] text-[#0d0d0f]"
         >
-          <div
-            data-reveal
-            className="mb-16 flex flex-col justify-between gap-8 border-b border-white/[0.08] pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
-          >
-            <div>
-              <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
-                <span>01</span>
-                <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
-                <span>Dualities</span>
+          <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
+            <div
+              data-reveal
+              className="mb-16 flex flex-col justify-between gap-8 border-b border-black/10 pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
+            >
+              <div>
+                <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
+                  <span>01</span>
+                  <span aria-hidden="true" className="h-px w-8 bg-[#8b693c]/45" />
+                  <span>Dualities</span>
+                </p>
+                <h2
+                  id="worlds-heading"
+                  className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
+                >
+                  The person behind the company.
+                  <span className="mt-1 block text-[#0d0d0f]/50">
+                    The company behind the person.
+                  </span>
+                </h2>
+              </div>
+              <p className="max-w-xs text-xs leading-relaxed tracking-[0.08em] text-[#0d0d0f]/60">
+                Two expressions of a single standard — engineered for longevity,
+                clarity, and decisive execution.
               </p>
-              <h2
-                id="worlds-heading"
-                className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground md:text-5xl"
-              >
-                The person behind the company.
-                <span className="mt-1 block text-foreground/55">
-                  The company behind the person.
-                </span>
-              </h2>
             </div>
-            <p className="max-w-xs text-xs leading-relaxed tracking-[0.08em] text-muted-foreground">
-              Two expressions of a single standard — engineered for longevity,
-              clarity, and decisive execution.
-            </p>
-          </div>
 
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            {/* Monolith I: Company */}
-            <SpotlightTiltCard
-              id="card-company"
-              watermark="I"
-              onHoverChange={(h) => setFocusSide(h ? "company" : "none")}
-            >
-              <a
-                id="card-company-link"
-                href="https://eddievo.co"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-magnetic
-                className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+              {/* Monolith I: Company */}
+              <SpotlightTiltCard
+                id="card-company"
+                watermark="I"
+                theme="light"
+                onHoverChange={(h) => setFocusSide(h ? "company" : "none")}
               >
-                <div>
-                  <div className="mb-12 flex min-h-8 items-center justify-between">
-                    <span className="text-[0.62rem] uppercase tracking-[0.45em] text-muted-foreground">
-                      I &middot; Enterprise
-                    </span>
-                    <div className="relative h-8 w-8 opacity-75 transition-all duration-500 group-hover:scale-110 group-hover:opacity-100">
-                      <Image
-                        src="/ev-logo-white.png"
-                        alt="Eddie Vo Company emblem"
-                        fill
-                        sizes="32px"
-                        className="object-contain"
-                      />
+                <a
+                  id="card-company-link"
+                  href="https://eddievo.co"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-magnetic
+                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                >
+                  <div>
+                    <div className="mb-12 flex min-h-8 items-center justify-between">
+                      <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#0d0d0f]/55">
+                        I &middot; Enterprise
+                      </span>
+                      <div className="relative h-8 w-8 opacity-85 transition-all duration-500 group-hover:scale-110 group-hover:opacity-100">
+                        <Image
+                          src="/ev-logo-white.png"
+                          alt="Eddie Vo Company emblem"
+                          fill
+                          sizes="32px"
+                          className="object-contain invert"
+                        />
+                      </div>
                     </div>
+
+                    <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-[#0d0d0f] md:text-4xl">
+                      Eddie Vo, Company
+                    </h3>
+                    <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
+                      Operating ventures, capital deployment, and foundational
+                      systems built with long-horizon discipline.
+                    </p>
                   </div>
 
-                  <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-foreground md:text-4xl">
-                    Eddie Vo, Company
-                  </h3>
-                  <p className="max-w-md font-serif text-lg font-light leading-relaxed text-foreground/75">
-                    Operating ventures, capital deployment, and foundational
-                    systems built with long-horizon discipline.
-                  </p>
-                </div>
-
-                <div className="mt-16 flex items-center justify-between border-t border-white/[0.08] pt-6">
-                  <div>
-                    <span className="block text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-foreground">
-                      Enter eddievo.co
-                    </span>
-                    <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-muted-foreground/60">
-                      Holdings &amp; Systems
+                  <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
+                    <div>
+                      <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300">
+                        Enter eddievo.co
+                      </span>
+                      <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
+                        Holdings &amp; Systems
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-sm text-[#0d0d0f]/75 transition-all duration-500 group-hover:border-[#0d0d0f] group-hover:bg-[#0d0d0f] group-hover:text-[#f6f4ef] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    >
+                      {"\u2197"}
                     </span>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-sm text-foreground/75 transition-all duration-500 group-hover:border-white/35 group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  >
-                    {"\u2197"}
-                  </span>
-                </div>
-              </a>
-            </SpotlightTiltCard>
+                </a>
+              </SpotlightTiltCard>
 
-            {/* Monolith II: Person */}
-            <SpotlightTiltCard
-              id="card-person"
-              watermark="II"
-              warm
-              onHoverChange={(h) => setFocusSide(h ? "person" : "none")}
-            >
-              <Link
-                id="card-person-link"
-                href="/about"
-                data-magnetic
-                className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+              {/* Monolith II: Person */}
+              <SpotlightTiltCard
+                id="card-person"
+                watermark="II"
+                theme="light"
+                warm
+                onHoverChange={(h) => setFocusSide(h ? "person" : "none")}
               >
-                <div>
-                  <div className="mb-12 flex min-h-8 items-center justify-between">
-                    <span className="text-[0.62rem] uppercase tracking-[0.45em] text-champagne/90">
-                      II &middot; Individual
-                    </span>
-                    <span className="font-serif text-sm italic tracking-[0.25em] text-muted-foreground/80">
-                      MCMLXXXVIII
-                    </span>
-                  </div>
-
-                  <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-foreground md:text-4xl">
-                    Eddie Vo, Person
-                  </h3>
-                  <p className="max-w-md font-serif text-lg font-light leading-relaxed text-foreground/75">
-                    Notes on philosophy, personal craft, and the convictions
-                    that remain when external noise falls away.
-                  </p>
-                </div>
-
-                <div className="mt-16 flex items-center justify-between border-t border-white/[0.08] pt-6">
+                <Link
+                  id="card-person-link"
+                  href="/about"
+                  data-magnetic
+                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                >
                   <div>
-                    <span className="block text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
-                      Read Biography
-                    </span>
-                    <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-muted-foreground/60">
-                      Philosophy &amp; Craft
+                    <div className="mb-12 flex min-h-8 items-center justify-between">
+                      <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#8b693c]">
+                        II &middot; Individual
+                      </span>
+                      <span className="font-serif text-sm italic tracking-[0.25em] text-[#0d0d0f]/55">
+                        MCMLXXXVIII
+                      </span>
+                    </div>
+
+                    <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-[#0d0d0f] md:text-4xl">
+                      Eddie Vo, Person
+                    </h3>
+                    <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
+                      Notes on philosophy, personal craft, and the convictions
+                      that remain when external noise falls away.
+                    </p>
+                  </div>
+
+                  <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
+                    <div>
+                      <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
+                        Read Biography
+                      </span>
+                      <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
+                        Philosophy &amp; Craft
+                      </span>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-sm text-[#0d0d0f]/75 transition-all duration-500 group-hover:border-[#8b693c] group-hover:bg-[#8b693c] group-hover:text-[#f6f4ef] group-hover:translate-x-1"
+                    >
+                      {"\u2192"}
                     </span>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-sm text-foreground/75 transition-all duration-500 group-hover:border-champagne/50 group-hover:text-champagne group-hover:translate-x-1"
-                  >
-                    {"\u2192"}
-                  </span>
-                </div>
-              </Link>
-            </SpotlightTiltCard>
+                </Link>
+              </SpotlightTiltCard>
+            </div>
           </div>
         </section>
 
         {/* =========================================================
-            SECTION 02 — ETHOS (Editorial Statement & Interactive Rows)
+            SECTION 02 — JOURNAL / BLOG [OBSIDIAN BLACK]
+           ========================================================= */}
+        <section
+          id="blog"
+          aria-labelledby="blog-heading"
+          className="relative bg-[#080809]/92 text-foreground"
+        >
+          <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
+            <div
+              data-reveal
+              className="mb-16 flex flex-col justify-between gap-8 border-b border-white/[0.08] pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
+            >
+              <div>
+                <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
+                  <span>02</span>
+                  <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
+                  <span>Journal</span>
+                </p>
+                <h2
+                  id="blog-heading"
+                  className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground md:text-5xl"
+                >
+                  Notes on building,
+                  <span className="mt-1 block text-foreground/55">
+                    operating, and craft.
+                  </span>
+                </h2>
+              </div>
+
+              <Link
+                id="blog-view-all"
+                href="/blog"
+                data-magnetic
+                className="group inline-flex items-center gap-3 self-start border-b border-white/25 pb-2 text-xs uppercase tracking-[0.34em] text-foreground/85 transition-colors duration-300 hover:border-champagne hover:text-champagne md:self-end"
+              >
+                <span>All Journal Entries</span>
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                >
+                  {"\u2192"}
+                </span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              {/* Lead Featured Essay */}
+              <div className="lg:col-span-7">
+                <SpotlightTiltCard
+                  id="blog-featured-card"
+                  watermark={featuredPost.numeral}
+                  theme="dark"
+                  warm
+                >
+                  <Link
+                    href={`/blog/${featuredPost.slug}`}
+                    data-magnetic
+                    className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                  >
+                    <div>
+                      <div className="mb-10 flex flex-wrap items-center justify-between gap-4 text-[0.62rem] uppercase tracking-[0.42em]">
+                        <span className="text-champagne">
+                          Featured &middot; {featuredPost.category}
+                        </span>
+                        <span className="text-muted-foreground/75">
+                          {formatJournalDate(featuredPost.publishedAt)} &middot;{" "}
+                          {featuredPost.readingTime}
+                        </span>
+                      </div>
+
+                      <h3 className="mb-5 font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne sm:text-4xl">
+                        {featuredPost.title}
+                      </h3>
+                      <p className="max-w-xl font-serif text-lg font-light leading-relaxed text-foreground/75">
+                        {featuredPost.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="mt-14 flex items-center justify-between border-t border-white/[0.08] pt-6">
+                      <span className="text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
+                        Read Essay
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 text-sm text-foreground/80 transition-all duration-500 group-hover:border-champagne/60 group-hover:text-champagne group-hover:translate-x-1"
+                      >
+                        {"\u2192"}
+                      </span>
+                    </div>
+                  </Link>
+                </SpotlightTiltCard>
+              </div>
+
+              {/* Secondary Stacked Entries */}
+              <div
+                data-reveal
+                className="flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08] opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 lg:col-span-5"
+              >
+                {secondaryPosts.map((post) => (
+                  <Link
+                    key={post.slug}
+                    href={`/blog/${post.slug}`}
+                    data-magnetic
+                    className="group flex flex-1 flex-col justify-between py-8 transition-colors duration-300 focus-visible:outline-none"
+                  >
+                    <div>
+                      <div className="mb-4 flex items-center justify-between text-[0.62rem] uppercase tracking-[0.42em]">
+                        <span className="text-champagne/85">
+                          {post.numeral} &middot; {post.category}
+                        </span>
+                        <span className="text-muted-foreground/70">
+                          {post.readingTime}
+                        </span>
+                      </div>
+
+                      <h3 className="mb-3 font-serif text-2xl font-light tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne">
+                        {post.title}
+                      </h3>
+                      <p className="font-serif text-base font-light leading-relaxed text-foreground/65">
+                        {post.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between text-[0.65rem] uppercase tracking-[0.36em] text-muted-foreground">
+                      <span>{formatJournalDate(post.publishedAt)}</span>
+                      <span className="text-foreground/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-champagne">
+                        Read {"\u2192"}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================
+            SECTION 03 — WATCH / YOUTUBE [WARM EDITORIAL WHITE]
+           ========================================================= */}
+        <section
+          id="watch"
+          aria-labelledby="watch-heading"
+          className="relative bg-[#f6f4ef] text-[#0d0d0f]"
+        >
+          {(() => {
+            const activeEpisode =
+              YOUTUBE_EPISODES.find((ep) => ep.id === activeEpisodeId) ??
+              YOUTUBE_EPISODES[0]
+            return (
+              <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
+                <div
+                  data-reveal
+                  className="mb-16 flex flex-col justify-between gap-8 border-b border-black/10 pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
+                >
+                  <div>
+                    <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
+                      <span>03</span>
+                      <span
+                        aria-hidden="true"
+                        className="h-px w-8 bg-[#8b693c]/45"
+                      />
+                      <span>YouTube</span>
+                    </p>
+                    <h2
+                      id="watch-heading"
+                      className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
+                    >
+                      Essays in motion,
+                      <span className="mt-1 block text-[#0d0d0f]/50">
+                        conversations &amp; field notes.
+                      </span>
+                    </h2>
+                  </div>
+
+                  <span className="inline-flex items-center gap-3 self-start border-b border-black/20 pb-2 text-xs uppercase tracking-[0.34em] text-[#0d0d0f]/75 md:self-end">
+                    <span>YouTube Channel &middot; Coming Soon</span>
+                    <span aria-hidden="true" className="text-[#8b693c]">
+                      {"\u2197"}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Featured 16:9 Cinema Frame */}
+                <div
+                  data-reveal
+                  className="mb-10 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
+                >
+                  <div className="group relative overflow-hidden rounded-[2px] border border-black/15 bg-[#0b0b0d] text-[#f5f3ef] shadow-[0_24px_60px_rgba(0,0,0,0.14)]">
+                    {/* Watchmaker corner ticks */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3 top-3 z-20 h-3 w-3 border-l border-t border-champagne/60"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3 top-3 z-20 h-3 w-3 border-r border-t border-champagne/60"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 left-3 z-20 h-3 w-3 border-b border-l border-champagne/60"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 right-3 z-20 h-3 w-3 border-b border-r border-champagne/60"
+                    />
+
+                    <div className="relative aspect-[16/9] w-full overflow-hidden">
+                      {/* Atmospheric monochrome still backdrop */}
+                      <Image
+                        src="/eddie-vo.jpg"
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 1056px, 100vw"
+                        className="object-cover object-[center_22%] opacity-30 transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#080809] via-[#080809]/45 to-[#080809]/70"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 [background:radial-gradient(65%_65%_at_50%_45%,transparent_10%,rgba(8,8,9,0.75)_100%)]"
+                      />
+
+                      {/* Top bar inside cinema stage */}
+                      <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5 text-[0.62rem] uppercase tracking-[0.42em] md:px-10 md:py-7">
+                        <span className="text-champagne">
+                          {activeEpisode.episode} &middot;{" "}
+                          {activeEpisode.category}
+                        </span>
+                        <span className="tabular-nums text-white/65">
+                          {activeEpisode.duration}
+                        </span>
+                      </div>
+
+                      {/* Centered Play Emblem */}
+                      <div className="absolute inset-0 z-10 flex items-center justify-center">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/50 backdrop-blur-md transition-all duration-500 group-hover:scale-110 group-hover:border-champagne group-hover:bg-champagne/15 md:h-20 md:w-20">
+                          <span
+                            aria-hidden="true"
+                            className="ml-1 inline-block h-0 w-0 border-y-[7px] border-l-[12px] border-y-transparent border-l-white transition-colors duration-300 group-hover:border-l-champagne md:border-y-[8px] md:border-l-[14px]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Bottom editorial caption */}
+                      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-between gap-4 px-6 pb-6 md:flex-row md:items-end md:px-10 md:pb-9">
+                        <div className="max-w-2xl">
+                          <h3 className="font-serif text-2xl font-light leading-snug tracking-wide text-white sm:text-3xl md:text-4xl">
+                            {activeEpisode.title}
+                          </h3>
+                          <p className="mt-2.5 hidden max-w-xl font-serif text-base font-light leading-relaxed text-white/70 sm:block">
+                            {activeEpisode.summary}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.38em] text-champagne/90">
+                          Preview Placeholder
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Episode Selector Strip */}
+                <div
+                  data-reveal
+                  className="grid grid-cols-1 gap-6 opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 sm:grid-cols-2 lg:grid-cols-4"
+                >
+                  {YOUTUBE_EPISODES.map((ep) => {
+                    const isSelected = ep.id === activeEpisode.id
+                    return (
+                      <button
+                        key={ep.id}
+                        id={ep.id}
+                        type="button"
+                        data-magnetic
+                        onClick={() => setActiveEpisodeId(ep.id)}
+                        className={`group flex cursor-pointer flex-col border p-5 text-left transition-all duration-500 focus-visible:outline-none ${
+                          isSelected
+                            ? "border-[#8b693c] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.06)]"
+                            : "border-black/10 bg-white/55 hover:border-black/30 hover:bg-white/90"
+                        }`}
+                      >
+                        <div className="mb-4 flex items-center justify-between text-[0.6rem] uppercase tracking-[0.4em]">
+                          <span
+                            className={
+                              isSelected
+                                ? "text-[#8b693c]"
+                                : "text-[#0d0d0f]/55"
+                            }
+                          >
+                            {ep.episode} &middot; {ep.category}
+                          </span>
+                          <span className="tabular-nums text-[#0d0d0f]/45">
+                            {ep.duration}
+                          </span>
+                        </div>
+
+                        <p className="font-serif text-lg font-light leading-snug tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
+                          {ep.title}
+                        </p>
+
+                        <span
+                          aria-hidden="true"
+                          className={`mt-5 block h-px origin-left transition-transform duration-500 ${
+                            isSelected
+                              ? "scale-x-100 bg-[#8b693c]"
+                              : "scale-x-0 bg-black/30 group-hover:scale-x-50"
+                          }`}
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
+        </section>
+
+        {/* =========================================================
+            SECTION 04 — ETHOS [OBSIDIAN BLACK]
            ========================================================= */}
         <section
           id="ethos"
           aria-labelledby="ethos-heading"
-          className="relative mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40"
+          className="relative bg-[#080809]/92 text-foreground"
         >
-          <div
-            data-reveal
-            className="mb-24 max-w-4xl opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
-          >
-            <p
-              id="ethos-heading"
-              className="mb-8 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90"
+          <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
+            <div
+              data-reveal
+              className="mb-24 max-w-4xl opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
             >
-              <span>02</span>
-              <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
-              <span>Ethos</span>
-            </p>
-            <figure className="border-l border-champagne/35 pl-7 md:pl-12">
-              <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-[2.75rem]">
-                &ldquo;Built between discipline and desire — a life measured in
-                craft, quiet ambition, and the work that remains when the noise
-                falls away.&rdquo;
-              </blockquote>
-              <figcaption className="mt-6 text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/70">
-                &mdash; Eddie Vo &middot; Operating Principles
-              </figcaption>
-            </figure>
-          </div>
+              <p
+                id="ethos-heading"
+                className="mb-8 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90"
+              >
+                <span>04</span>
+                <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
+                <span>Ethos</span>
+              </p>
+              <figure className="border-l border-champagne/35 pl-7 md:pl-12">
+                <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-[2.75rem]">
+                  &ldquo;Built between discipline and desire — a life measured in
+                  craft, quiet ambition, and the work that remains when the noise
+                  falls away.&rdquo;
+                </blockquote>
+                <figcaption className="mt-6 text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/70">
+                  &mdash; Eddie Vo &middot; Operating Principles
+                </figcaption>
+              </figure>
+            </div>
 
-          <div
-            data-reveal
-            className="divide-y divide-white/[0.08] border-y border-white/[0.08] opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
-          >
-            {PRINCIPLES.map((item, idx) => {
-              const isOpen = activePrinciple === idx
-              return (
-                <div key={item.id} className="group relative">
-                  {/* Sliding champagne hairline indicator */}
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-champagne/85 via-champagne/30 to-transparent transition-transform duration-700 ${
-                      isOpen ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
-                    }`}
-                  />
+            <div
+              data-reveal
+              className="divide-y divide-white/[0.08] border-y border-white/[0.08] opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
+            >
+              {PRINCIPLES.map((item, idx) => {
+                const isOpen = activePrinciple === idx
+                return (
+                  <div key={item.id} className="group relative">
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-champagne/85 via-champagne/30 to-transparent transition-transform duration-700 ${
+                        isOpen ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
+                      }`}
+                    />
 
-                  <button
-                    id={item.id}
-                    type="button"
-                    data-magnetic
-                    aria-expanded={isOpen}
-                    onClick={() => setActivePrinciple(idx)}
-                    onMouseEnter={() => setActivePrinciple(idx)}
-                    className="flex w-full cursor-pointer flex-col gap-4 py-9 text-left transition-colors duration-300 focus-visible:outline-none md:flex-row md:items-baseline md:justify-between md:py-11"
-                  >
-                    <div className="flex items-baseline gap-6 md:w-5/12">
-                      <span
-                        className={`w-8 font-serif text-sm italic tracking-widest transition-colors duration-500 ${
-                          isOpen ? "text-champagne" : "text-champagne/55"
-                        }`}
-                      >
-                        {item.numeral}
-                      </span>
-                      <span
-                        className={`font-serif text-2xl font-light tracking-wide transition-all duration-500 md:text-3xl ${
-                          isOpen
-                            ? "translate-x-1 text-foreground"
-                            : "text-foreground/75 group-hover:translate-x-1 group-hover:text-foreground"
-                        }`}
-                      >
-                        {item.title}
-                      </span>
-                    </div>
-
-                    <div className="flex items-start justify-between gap-6 pl-14 md:w-7/12 md:pl-0">
-                      <div className="flex-1">
-                        <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
-                          {item.subtitle}
-                        </p>
-                        <div
-                          className={`grid transition-all duration-500 ease-out ${
-                            isOpen
-                              ? "mt-4 grid-rows-[1fr] opacity-100"
-                              : "mt-0 grid-rows-[0fr] opacity-0"
+                    <button
+                      id={item.id}
+                      type="button"
+                      data-magnetic
+                      aria-expanded={isOpen}
+                      onClick={() => setActivePrinciple(idx)}
+                      onMouseEnter={() => setActivePrinciple(idx)}
+                      className="flex w-full cursor-pointer flex-col gap-4 py-9 text-left transition-colors duration-300 focus-visible:outline-none md:flex-row md:items-baseline md:justify-between md:py-11"
+                    >
+                      <div className="flex items-baseline gap-6 md:w-5/12">
+                        <span
+                          className={`w-8 font-serif text-sm italic tracking-widest transition-colors duration-500 ${
+                            isOpen ? "text-champagne" : "text-champagne/55"
                           }`}
                         >
-                          <p className="overflow-hidden font-serif text-lg font-light leading-relaxed text-foreground/75">
-                            {item.detail}
-                          </p>
-                        </div>
+                          {item.numeral}
+                        </span>
+                        <span
+                          className={`font-serif text-2xl font-light tracking-wide transition-all duration-500 md:text-3xl ${
+                            isOpen
+                              ? "translate-x-1 text-foreground"
+                              : "text-foreground/75 group-hover:translate-x-1 group-hover:text-foreground"
+                          }`}
+                        >
+                          {item.title}
+                        </span>
                       </div>
 
-                      {/* Minimalist tactile + / — indicator */}
-                      <span
-                        aria-hidden="true"
-                        className="relative mt-1.5 hidden h-3 w-3 shrink-0 sm:block"
-                      >
+                      <div className="flex items-start justify-between gap-6 pl-14 md:w-7/12 md:pl-0">
+                        <div className="flex-1">
+                          <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                            {item.subtitle}
+                          </p>
+                          <div
+                            className={`grid transition-all duration-500 ease-out ${
+                              isOpen
+                                ? "mt-4 grid-rows-[1fr] opacity-100"
+                                : "mt-0 grid-rows-[0fr] opacity-0"
+                            }`}
+                          >
+                            <p className="overflow-hidden font-serif text-lg font-light leading-relaxed text-foreground/75">
+                              {item.detail}
+                            </p>
+                          </div>
+                        </div>
+
                         <span
-                          className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 transition-colors duration-500 ${
-                            isOpen ? "bg-champagne" : "bg-white/30"
-                          }`}
-                        />
-                        <span
-                          className={`absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/30 transition-transform duration-500 ${
-                            isOpen ? "scale-y-0" : "scale-y-100"
-                          }`}
-                        />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              )
-            })}
+                          aria-hidden="true"
+                          className="relative mt-1.5 hidden h-3 w-3 shrink-0 sm:block"
+                        >
+                          <span
+                            className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 transition-colors duration-500 ${
+                              isOpen ? "bg-champagne" : "bg-white/30"
+                            }`}
+                          />
+                          <span
+                            className={`absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/30 transition-transform duration-500 ${
+                              isOpen ? "scale-y-0" : "scale-y-100"
+                            }`}
+                          />
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </section>
 
         {/* =========================================================
-            SECTION 03 — PRIVATE CORRESPONDENCE MONOGRAPH BAND
+            SECTION 05 — CORRESPONDENCE [WARM EDITORIAL WHITE]
            ========================================================= */}
         <section
           id="correspondence"
           aria-labelledby="correspondence-heading"
-          className="relative mx-auto max-w-4xl px-6 py-28 text-center md:px-12 md:py-40"
+          className="relative bg-[#f6f4ef] text-[#0d0d0f]"
         >
-          <div
-            data-reveal
-            className="flex flex-col items-center opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
-          >
-            <span
-              aria-hidden="true"
-              className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-champagne/45 to-transparent"
-            />
-            <p className="mb-5 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
-              03 &mdash; Correspondence
-            </p>
-            <h2
-              id="correspondence-heading"
-              className="font-serif text-3xl font-light tracking-wide text-foreground sm:text-4xl md:text-5xl"
+          <div className="mx-auto max-w-4xl px-6 py-28 text-center md:px-12 md:py-40">
+            <div
+              data-reveal
+              className="flex flex-col items-center opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
             >
-              Built for the long horizon.
-            </h2>
-            <p className="mt-5 max-w-md font-serif text-lg font-light leading-relaxed text-muted-foreground">
-              For select ventures, private partnerships, or direct dialogue.
-            </p>
+              <span
+                aria-hidden="true"
+                className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-[#8b693c]/55 to-transparent"
+              />
+              <p className="mb-5 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
+                05 &mdash; Correspondence
+              </p>
+              <h2
+                id="correspondence-heading"
+                className="font-serif text-3xl font-light tracking-wide text-[#0d0d0f] sm:text-4xl md:text-5xl"
+              >
+                Built for the long horizon.
+              </h2>
+              <p className="mt-5 max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/65">
+                For select ventures, private partnerships, or direct dialogue.
+              </p>
 
-            <div className="mt-12">
-              <MagneticWrapper>
-                <button
-                  id="copy-email-btn"
-                  type="button"
-                  data-magnetic
-                  onClick={handleCopyEmail}
-                  className="group relative inline-flex min-h-12 cursor-pointer items-center gap-4 border border-white/15 bg-white/[0.02] px-8 py-3.5 text-xs uppercase tracking-[0.36em] text-foreground/90 backdrop-blur-sm transition-all duration-500 hover:border-champagne/60 hover:bg-champagne/[0.06] hover:text-foreground focus-visible:border-champagne focus-visible:outline-none"
-                >
-                  <span>
-                    {copiedEmail ? "Copied to clipboard" : "hello@eddievo.com"}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-champagne transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              <div className="mt-12">
+                <MagneticWrapper>
+                  <button
+                    id="copy-email-btn"
+                    type="button"
+                    data-magnetic
+                    onClick={handleCopyEmail}
+                    className="group relative inline-flex min-h-12 cursor-pointer items-center gap-4 border border-black/20 bg-white/80 px-8 py-3.5 text-xs uppercase tracking-[0.36em] text-[#0d0d0f] transition-all duration-500 hover:border-[#0d0d0f] hover:bg-[#0d0d0f] hover:text-[#f6f4ef] focus-visible:border-[#8b693c] focus-visible:outline-none"
                   >
-                    {copiedEmail ? "\u2713" : "\u2197"}
-                  </span>
-                </button>
-              </MagneticWrapper>
+                    <span>
+                      {copiedEmail ? "Copied to clipboard" : "hello@eddievo.com"}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-[#8b693c] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-champagne"
+                    >
+                      {copiedEmail ? "\u2713" : "\u2197"}
+                    </span>
+                  </button>
+                </MagneticWrapper>
+              </div>
             </div>
           </div>
         </section>
       </main>
 
       {/* =========================================================
-          FOOTER — Whisper-Quiet Editorial Colophon
+          FOOTER — Whisper-Quiet Editorial Colophon [OBSIDIAN BLACK]
          ========================================================= */}
-      <footer className="relative z-10 border-t border-white/[0.08] bg-black/45 backdrop-blur-md">
+      <footer className="relative z-10 border-t border-white/[0.08] bg-[#060607]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-8 px-6 py-12 md:flex-row md:px-12">
           <div className="relative h-7 w-36 opacity-85">
             <Image
@@ -892,6 +1271,14 @@ export function EddieVoHero() {
             >
               Company {"\u2197"}
             </a>
+            <Link
+              id="footer-link-journal"
+              href="/blog"
+              data-magnetic
+              className="transition-colors duration-300 hover:text-foreground"
+            >
+              Journal {"\u2192"}
+            </Link>
             <Link
               id="footer-link-about"
               href="/about"
@@ -957,23 +1344,27 @@ function MagneticWrapper({
 }
 
 /**
- * 3D Perspective Tilt + Radial Cursor-Spotlight Monolith Card with watchmaker corner ticks.
+ * 3D Perspective Tilt + Radial Cursor-Spotlight Monolith Card supporting dark & light editorial surfaces.
  */
 function SpotlightTiltCard({
   id,
   children,
   watermark,
+  theme = "dark",
   warm = false,
   onHoverChange,
 }: {
   id: string
   children: ReactNode
   watermark: string
+  theme?: "dark" | "light"
   warm?: boolean
   onHoverChange?: (hovered: boolean) => void
 }) {
   const cardRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
+
+  const isLight = theme === "light"
 
   const handleMove = (e: ReactMouseEvent<HTMLDivElement>) => {
     const card = cardRef.current
@@ -984,17 +1375,24 @@ function SpotlightTiltCard({
     const px = x / Math.max(rect.width, 1)
     const py = y / Math.max(rect.height, 1)
 
-    const rotX = (0.5 - py) * 6.0
-    const rotY = (px - 0.5) * 7.5
+    const rotX = (0.5 - py) * 5.5
+    const rotY = (px - 0.5) * 7.0
     card.style.transform = `perspective(1200px) rotateX(${rotX.toFixed(
       2,
     )}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-3px)`
 
     if (glowRef.current) {
-      const rgb = warm ? "214, 178, 124" : "220, 230, 245"
-      glowRef.current.style.background = `radial-gradient(480px circle at ${x.toFixed(
-        0,
-      )}px ${y.toFixed(0)}px, rgba(${rgb}, 0.13), transparent 65%)`
+      if (isLight) {
+        const rgb = warm ? "139, 105, 60" : "13, 13, 15"
+        glowRef.current.style.background = `radial-gradient(480px circle at ${x.toFixed(
+          0,
+        )}px ${y.toFixed(0)}px, rgba(${rgb}, 0.075), transparent 65%)`
+      } else {
+        const rgb = warm ? "214, 178, 124" : "220, 230, 245"
+        glowRef.current.style.background = `radial-gradient(480px circle at ${x.toFixed(
+          0,
+        )}px ${y.toFixed(0)}px, rgba(${rgb}, 0.13), transparent 65%)`
+      }
     }
   }
 
@@ -1012,9 +1410,19 @@ function SpotlightTiltCard({
     if (glowRef.current) glowRef.current.style.opacity = "0"
   }
 
-  const tickColor = warm
-    ? "border-champagne/40 group-hover/card:border-champagne/80"
-    : "border-white/25 group-hover/card:border-white/60"
+  const surfaceClasses = isLight
+    ? "border-black/10 bg-white/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-black/25"
+    : "border-white/[0.09] bg-gradient-to-b from-white/[0.035] to-black/70 backdrop-blur-md hover:border-white/20"
+
+  const tickColor = isLight
+    ? warm
+      ? "border-[#8b693c]/45 group-hover/card:border-[#8b693c]"
+      : "border-black/25 group-hover/card:border-black/70"
+    : warm
+      ? "border-champagne/40 group-hover/card:border-champagne/80"
+      : "border-white/25 group-hover/card:border-white/60"
+
+  const watermarkColor = isLight ? "text-black/[0.035]" : "text-white/[0.028]"
 
   return (
     <div
@@ -1024,7 +1432,7 @@ function SpotlightTiltCard({
       onMouseMove={handleMove}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
-      className="group/card relative overflow-hidden rounded-[2px] border border-white/[0.09] bg-gradient-to-b from-white/[0.035] to-black/70 backdrop-blur-md opacity-0 translate-y-6 transition-[transform,border-color,opacity] duration-500 ease-out hover:border-white/20 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 will-change-transform"
+      className={`group/card relative overflow-hidden rounded-[2px] border opacity-0 translate-y-6 transition-[transform,border-color,opacity] duration-500 ease-out data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 will-change-transform ${surfaceClasses}`}
     >
       {/* Watchmaker architectural corner ticks */}
       <span
@@ -1047,7 +1455,7 @@ function SpotlightTiltCard({
       {/* Oversized faint serif watermark numeral */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-10 right-6 select-none font-serif text-[10rem] font-light leading-none text-white/[0.028] transition-transform duration-700 group-hover/card:-translate-y-2"
+        className={`pointer-events-none absolute -bottom-10 right-6 select-none font-serif text-[10rem] font-light leading-none transition-transform duration-700 group-hover/card:-translate-y-2 ${watermarkColor}`}
       >
         {watermark}
       </span>
