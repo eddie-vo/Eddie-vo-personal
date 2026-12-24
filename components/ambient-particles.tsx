@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { usePathname } from "next/navigation"
 
 type Particle = {
   x: number
@@ -28,9 +29,12 @@ function createParticle(w: number, h: number, kind?: Particle["kind"]): Particle
 }
 
 export function AmbientParticles() {
+  const pathname = usePathname()
+  const isHome = pathname === "/"
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
+    if (isHome) return
     const canvas = canvasRef.current
     if (!canvas) return
 
@@ -148,7 +152,9 @@ export function AmbientParticles() {
       motionQuery.removeEventListener("change", onMotionChange)
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [])
+  }, [isHome])
+
+  if (isHome) return null
 
   return (
     <canvas

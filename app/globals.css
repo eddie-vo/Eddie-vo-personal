@@ -8,18 +8,48 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-champagne: var(--champagne);
   --color-border: var(--border);
   --color-ring: var(--ring);
 }
 
 :root {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.556 0 0);
+  --background: hsl(240 6% 3.5%);
+  --foreground: hsl(40 18% 96%);
+  --muted: hsl(240 5% 12%);
+  --muted-foreground: hsl(36 8% 64%);
+  --champagne: hsl(36 46% 68%);
+  --border: hsl(40 20% 96% / 0.11);
+  --ring: hsl(36 46% 68% / 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@keyframes scroll-pulse {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(180%);
+    opacity: 0;
+  }
+}
+
+.animate-scroll-line {
+  animation: scroll-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @layer base {
@@ -27,6 +57,6 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground selection:bg-champagne/25 selection:text-foreground;
   }
 }
