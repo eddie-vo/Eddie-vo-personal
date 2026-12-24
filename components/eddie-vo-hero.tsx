@@ -47,7 +47,7 @@ export function EddieVoHero() {
   const [activePrinciple, setActivePrinciple] = useState<number>(0)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
-  const [videoReady, setVideoReady] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(false)
 
   // Portrait/video cursor spotlight + gentle parallax refs (zero React re-renders per frame)
   const heroStageRef = useRef<HTMLElement>(null)
@@ -56,20 +56,26 @@ export function EddieVoHero() {
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
     const syncPlayback = () => {
-      if (motionQuery.matches) {
+      const reduced = motionQuery.matches
+      setReducedMotion(reduced)
+      const video = videoRef.current
+      if (!video) return
+
+      // Safari/iOS requires muted + playsinline set imperatively before play()
+      video.defaultMuted = true
+      video.muted = true
+      video.playsInline = true
+      video.setAttribute("muted", "")
+      video.setAttribute("playsinline", "")
+      video.setAttribute("webkit-playsinline", "")
+
+      if (reduced) {
         video.pause()
-        setVideoReady(false)
       } else {
-        if (video.readyState >= 3) {
-          setVideoReady(true)
-        }
         video.play().catch(() => {
-          // Autoplay blocked by browser policy — poster/fallback stays visible
+          // Autoplay blocked (e.g. iOS Low Power Mode) — poster remains visible
         })
       }
     }
@@ -237,55 +243,45 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* Looping Full-Bleed Hero Video with Instant Portrait Fallback & Seamless Feathering */}
+          {/* Looping Full-Bleed Hero Video (Safari/iOS compatible — no CSS mask over hardware video layer) */}
           <div
             ref={portraitWrapRef}
             className="pointer-events-none absolute inset-0 z-[1] flex items-end justify-center transition-transform duration-500 ease-out will-change-transform"
-            style={{
-              maskImage:
-                "linear-gradient(to bottom, transparent 0%, black 12%, black 80%, transparent 100%)",
-              WebkitMaskImage:
-                "linear-gradient(to bottom, transparent 0%, black 12%, black 80%, transparent 100%)",
-            }}
           >
-            {/* Instant static fallback while video buffers or when reduced-motion is preferred */}
-            <div
-              className={`relative h-full w-full transition-opacity duration-700 md:aspect-square md:w-auto md:max-w-full ${
-                videoReady ? "opacity-0" : "opacity-90"
-              }`}
-              style={{
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-              }}
-            >
-              <Image
-                src="/eddie-vo.jpg"
-                alt="Portrait of Eddie Vo in a dark tailored suit"
-                fill
-                priority
-                sizes="(min-width: 768px) 92vh, 100vw"
-                className="object-cover object-top md:object-contain md:object-bottom"
-              />
-            </div>
-
-            {/* Full-bleed 16:9 looping hero video */}
-            <video
-              ref={videoRef}
-              src="/eddie-vo-hero.mp4"
-              poster="/eddie-vo.jpg"
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-              onCanPlay={() => setVideoReady(true)}
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
-                videoReady ? "opacity-95" : "opacity-0"
-              }`}
-            />
+            {reducedMotion ? (
+              <div
+                className="relative h-full w-full md:aspect-square md:w-auto md:max-w-full"
+                style={{
+                  maskImage:
+                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                }}
+              >
+                <Image
+                  src="/eddie-vo.jpg"
+                  alt="Portrait of Eddie Vo in a dark tailored suit"
+                  fill
+                  priority
+                  sizes="(min-width: 768px) 92vh, 100vw"
+                  className="object-cover object-top opacity-90 md:object-contain md:object-bottom"
+                />
+              </div>
+            ) : (
+              <video
+                ref={videoRef}
+                poster="/eddie-vo.jpg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                aria-hidden="true"
+                className="h-full w-full object-cover object-center opacity-95"
+              >
+                <source src="/eddie-vo-hero.mp4" type="video/mp4" />
+              </video>
+            )}
           </div>
 
           {/* Cursor-tracked soft studio key-light over portrait */}
