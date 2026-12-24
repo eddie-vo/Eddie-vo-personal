@@ -16,7 +16,7 @@ const inter = Inter({
 
 const SITE_URL = 'https://eddievo.com'
 const SITE_DESCRIPTION =
-  'Operator and builder. The official personal site of Eddie Vo.'
+  'Founder of Eddie Vo, Company — designing and building software, web experiences, and mobile apps. Writing, videos, and notes from Eddie Vo.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

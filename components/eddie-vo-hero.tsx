@@ -18,28 +18,28 @@ import { JOURNAL_POSTS, formatJournalDate } from "@/lib/journal"
 
 const PRINCIPLES = [
   {
-    id: "ethos-discipline",
+    id: "ethos-clarity",
     numeral: "I",
-    title: "Discipline",
-    subtitle: "Structure over impulse",
+    title: "Clarity",
+    subtitle: "Say what you do, plainly",
     detail:
-      "Execution compounded quietly over years. Systems, standards, and the restraint to say no to almost everything so the essential work can breathe.",
+      "Clever copy confuses; clear copy converts. Whether it is a product interface, a client pitch, or an essay, strip away everything that does not earn its place.",
   },
   {
     id: "ethos-craft",
     numeral: "II",
     title: "Craft",
-    subtitle: "Precision in the unseen",
+    subtitle: "Finish the parts nobody inspects",
     detail:
-      "Every detail carries weight — especially the ones nobody was meant to notice. Quality is a private pact long before it becomes a public reputation.",
+      "Clean structure, fast load times, thoughtful mobile ergonomics, zero loose ends. The unseen seams are what separate durable software from disposable templates.",
   },
   {
-    id: "ethos-permanence",
+    id: "ethos-ownership",
     numeral: "III",
-    title: "Quiet Ambition",
-    subtitle: "Signal after the noise fades",
+    title: "Ownership",
+    subtitle: "Build things you control",
     detail:
-      "Urgency without theatrics. Building ventures and relationships designed to endure well past the cycle that birthed them.",
+      "Own your code, your audience, and your tools. Rely less on hype and rented algorithms, and more on systems that compound quietly every week.",
   },
 ] as const
 
@@ -47,39 +47,39 @@ const YOUTUBE_EPISODES = [
   {
     id: "yt-ep-01",
     episode: "EP. 01",
-    category: "Operating",
-    title: "Building Quietly: Systems That Compound Without Noise",
+    category: "Breakdown",
+    title: "How I Design & Ship a Client Website from Scratch",
     duration: "14:20",
     featured: true,
     summary:
-      "A candid breakdown of how we structure operations, protect deep work, and design companies built to endure.",
+      "Walking through the full stack — positioning, layout, performance, and deployment — without agency bloat.",
   },
   {
     id: "yt-ep-02",
     episode: "EP. 02",
-    category: "Ventures",
-    title: "Inside Eddie Vo, Company — How We Decide What to Build",
+    category: "Studio",
+    title: "Inside Eddie Vo, Company: How We Run Projects",
     duration: "11:05",
     summary:
-      "The filters, constraints, and long-horizon criteria behind every new project and partnership.",
+      "Scoping, design reviews, and the systems that keep a small team shipping faster than traditional agencies.",
   },
   {
     id: "yt-ep-03",
     episode: "EP. 03",
-    category: "Craft",
-    title: "Obsessing Over the Details Nobody Notices",
+    category: "Automation",
+    title: "Running Local AI Workflows on My Own Hardware",
     duration: "09:42",
     summary:
-      "Why private standards dictate public outcomes across design, leadership, and personal discipline.",
+      "Why I built private research, writing, and publishing pipelines on a local GPU instead of renting ten SaaS tools.",
   },
   {
     id: "yt-ep-04",
     episode: "EP. 04",
-    category: "Notes",
-    title: "Discipline & Desire: Structuring a High-Output Week",
+    category: "Craft",
+    title: "What Separates a Good Site from One That Converts",
     duration: "12:18",
     summary:
-      "Routines, energy management, and the non-negotiables that keep execution sharp over years.",
+      "Real teardowns of typography, speed, mobile layout, and clear messaging that actually moves revenue.",
   },
 ] as const
 
@@ -320,14 +320,14 @@ export function EddieVoHero() {
             >
               Worlds
             </a>
-            <a
+            <Link
               id="nav-link-journal"
-              href="#blog"
+              href="/blog"
               data-magnetic
               className="transition-colors duration-300 hover:text-foreground"
             >
               Journal
-            </a>
+            </Link>
             <a
               id="nav-link-watch"
               href="#watch"
@@ -380,7 +380,7 @@ export function EddieVoHero() {
           className="relative flex min-h-svh w-full flex-col justify-between overflow-hidden pt-20 md:pt-24"
         >
           <h1 id="hero-heading" className="sr-only">
-            Eddie Vo — Operator, Builder, and Founder
+            Eddie Vo — Founder of Eddie Vo, Company and Builder
           </h1>
 
           {/* Scroll-linked depth wrapper around single-gust video → pixel-matched feathered portrait */}
@@ -460,7 +460,7 @@ export function EddieVoHero() {
             className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
             style={{ animationDelay: "120ms" }}
           >
-            <span>Operator &middot; Builder</span>
+            <span>Founder &middot; Builder</span>
             <span className="tabular-nums">
               {localClock ? `${localClock} Local` : "MMXXVI"}
             </span>
@@ -500,7 +500,7 @@ export function EddieVoHero() {
                   </span>
 
                   <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-foreground/85">
-                    01 / Venture
+                    01 / Agency
                   </span>
 
                   <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
@@ -522,7 +522,7 @@ export function EddieVoHero() {
                   </span>
 
                   <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
-                    Holdings, systems &amp; execution
+                    Software, web &amp; mobile products
                   </span>
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
@@ -550,11 +550,11 @@ export function EddieVoHero() {
                   />
 
                   <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-champagne">
-                    02 / Biography
+                    02 / Founder
                   </span>
 
                   <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
-                    <span>Eddie Vo, Person</span>
+                    <span>About Eddie</span>
                     <span
                       aria-hidden="true"
                       className="inline-block transition-transform duration-500 group-hover:translate-x-1.5 group-focus-visible:translate-x-1.5"
@@ -572,7 +572,7 @@ export function EddieVoHero() {
                   </span>
 
                   <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
-                    Philosophy, craft &amp; quiet ambition
+                    Background, notes &amp; convictions
                   </span>
                 </Link>
               </MagneticWrapper>
@@ -621,15 +621,15 @@ export function EddieVoHero() {
                   id="worlds-heading"
                   className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
                 >
-                  The person behind the company.
+                  The founder behind the agency.
                   <span className="mt-1 block text-[#0d0d0f]/50">
-                    The company behind the person.
+                    The work behind the name.
                   </span>
                 </h2>
               </div>
               <p className="max-w-xs text-xs leading-relaxed tracking-[0.08em] text-[#0d0d0f]/60">
-                Two expressions of a single standard — engineered for longevity,
-                clarity, and decisive execution.
+                One studio for client software and web products. One space for
+                the writing, videos, and lessons collected along the way.
               </p>
             </div>
 
@@ -652,7 +652,7 @@ export function EddieVoHero() {
                   <div>
                     <div className="mb-12 flex min-h-8 items-center justify-between">
                       <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#0d0d0f]/55">
-                        I &middot; Enterprise
+                        I &middot; Agency
                       </span>
                       <div className="relative h-8 w-8 opacity-85 transition-all duration-500 group-hover:scale-110 group-hover:opacity-100">
                         <Image
@@ -669,18 +669,19 @@ export function EddieVoHero() {
                       Eddie Vo, Company
                     </h3>
                     <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
-                      Operating ventures, capital deployment, and foundational
-                      systems built with long-horizon discipline.
+                      A digital agency designing and building websites, custom
+                      software, and mobile apps for teams that care how their
+                      product performs.
                     </p>
                   </div>
 
                   <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
                     <div>
                       <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300">
-                        Enter eddievo.co
+                        Visit eddievo.co
                       </span>
                       <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
-                        Holdings &amp; Systems
+                        Web, Software &amp; Mobile
                       </span>
                     </div>
                     <span
@@ -710,7 +711,7 @@ export function EddieVoHero() {
                   <div>
                     <div className="mb-12 flex min-h-8 items-center justify-between">
                       <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#8b693c]">
-                        II &middot; Individual
+                        II &middot; Founder
                       </span>
                       <span className="font-serif text-sm italic tracking-[0.25em] text-[#0d0d0f]/55">
                         MCMLXXXVIII
@@ -718,21 +719,22 @@ export function EddieVoHero() {
                     </div>
 
                     <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-[#0d0d0f] md:text-4xl">
-                      Eddie Vo, Person
+                      Eddie Vo
                     </h3>
                     <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
-                      Notes on philosophy, personal craft, and the convictions
-                      that remain when external noise falls away.
+                      Where I write openly about shipping real work, building
+                      local AI tools, running an agency, and the standards I
+                      hold myself to.
                     </p>
                   </div>
 
                   <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
                     <div>
                       <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
-                        Read Biography
+                        Read My Story
                       </span>
                       <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
-                        Philosophy &amp; Craft
+                        Bio &amp; Background
                       </span>
                     </div>
                     <span
@@ -771,9 +773,9 @@ export function EddieVoHero() {
                   id="blog-heading"
                   className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground md:text-5xl"
                 >
-                  Notes on building,
+                  Field notes on software,
                   <span className="mt-1 block text-foreground/55">
-                    operating, and craft.
+                    design, and running a studio.
                   </span>
                 </h2>
               </div>
@@ -945,15 +947,15 @@ export function EddieVoHero() {
                       id="watch-heading"
                       className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
                     >
-                      Essays in motion,
+                      Behind the builds,
                       <span className="mt-1 block text-[#0d0d0f]/50">
-                        conversations &amp; field notes.
+                        recorded unscripted.
                       </span>
                     </h2>
                   </div>
 
                   <span className="inline-flex items-center gap-3 self-start border-b border-black/20 pb-2 text-xs uppercase tracking-[0.34em] text-[#0d0d0f]/75 md:self-end">
-                    <span>YouTube Channel &middot; Coming Soon</span>
+                    <span>YouTube Channel &middot; Launching Soon</span>
                     <span aria-hidden="true" className="text-[#8b693c]">
                       {"\u2197"}
                     </span>
@@ -1116,16 +1118,16 @@ export function EddieVoHero() {
               >
                 <span>04</span>
                 <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
-                <span>Ethos</span>
+                <span>Standards</span>
               </p>
               <figure className="border-l border-champagne/35 pl-7 md:pl-12">
                 <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-[2.75rem]">
-                  &ldquo;Built between discipline and desire — a life measured in
-                  craft, quiet ambition, and the work that remains when the noise
-                  falls away.&rdquo;
+                  &ldquo;Good work doesn&apos;t need to shout. Build things that
+                  load fast, hold up under pressure, and still look sharp five
+                  years from now.&rdquo;
                 </blockquote>
                 <figcaption className="mt-6 text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/70">
-                  &mdash; Eddie Vo &middot; Operating Principles
+                  &mdash; Eddie Vo &middot; Operating Standards
                 </figcaption>
               </figure>
             </div>
@@ -1233,16 +1235,17 @@ export function EddieVoHero() {
                 className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-[#8b693c]/55 to-transparent"
               />
               <p className="mb-5 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
-                05 &mdash; Correspondence
+                05 &mdash; Contact
               </p>
               <h2
                 id="correspondence-heading"
                 className="font-serif text-3xl font-light tracking-wide text-[#0d0d0f] sm:text-4xl md:text-5xl"
               >
-                Built for the long horizon.
+                Have something worth building?
               </h2>
               <p className="mt-5 max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/65">
-                For select ventures, private partnerships, or direct dialogue.
+                For agency work, software &amp; web projects, or a direct note
+                &mdash; reach out anytime.
               </p>
 
               <div className="mt-12">

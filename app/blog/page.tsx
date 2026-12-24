@@ -1,12 +1,13 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { Metadata } from "next"
-import { JOURNAL_POSTS, formatJournalDate } from "@/lib/journal"
+import { JOURNAL_POSTS } from "@/lib/journal"
+import { JournalArchive } from "@/components/journal-archive"
 
 export const metadata: Metadata = {
   title: "Journal",
   description:
-    "Notes on building, operating, craft, and quiet ambition by Eddie Vo.",
+    "Field notes on software, design, local AI tools, and running a digital agency by Eddie Vo.",
   alternates: {
     canonical: "/blog/",
   },
@@ -55,63 +56,19 @@ export default function BlogIndexPage() {
             <p className="mb-6 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
               <span>Journal</span>
               <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
-              <span>Essays &amp; Notes</span>
+              <span>All Posts</span>
             </p>
             <h1 className="max-w-3xl font-serif text-4xl font-light leading-[1.15] tracking-wide text-foreground sm:text-5xl md:text-6xl">
-              Notes on building,
+              Field notes on software,
               <span className="mt-1 block text-foreground/55">
-                operating, and craft.
+                design, and running a studio.
               </span>
             </h1>
           </div>
         </section>
 
-        {/* Warm Editorial White Index */}
-        <section className="bg-[#f6f4ef] text-[#0d0d0f]">
-          <div className="mx-auto max-w-5xl px-6 py-20 md:px-12 md:py-28">
-            <div className="divide-y divide-black/10 border-y border-black/10">
-              {JOURNAL_POSTS.map((post) => (
-                <article key={post.slug} className="group">
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="flex flex-col gap-6 py-10 transition-colors duration-300 md:flex-row md:items-center md:gap-10 md:py-12"
-                  >
-                    <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[2px] border border-black/15 bg-[#0b0b0d] md:w-64">
-                      <Image
-                        src={post.coverImage.src}
-                        alt={post.coverImage.alt}
-                        fill
-                        sizes="(min-width: 768px) 256px, 100vw"
-                        className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="mb-2.5 text-[0.62rem] uppercase tracking-[0.42em] text-[#0d0d0f]/55">
-                        <span className="font-serif italic text-[#8b693c]">
-                          {post.numeral}
-                        </span>{" "}
-                        &middot; {post.category} &middot;{" "}
-                        {formatJournalDate(post.publishedAt)} &middot;{" "}
-                        {post.readingTime}
-                      </p>
-                      <h2 className="mb-3 font-serif text-2xl font-light tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c] sm:text-3xl">
-                        {post.title}
-                      </h2>
-                      <p className="max-w-2xl font-serif text-base font-light leading-relaxed text-[#0d0d0f]/70">
-                        {post.excerpt}
-                      </p>
-                      <span className="mt-4 inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.36em] text-[#0d0d0f]/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#8b693c]">
-                        <span>Read Essay</span>
-                        <span aria-hidden="true">{"\u2192"}</span>
-                      </span>
-                    </div>
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* Warm Editorial White Archive with Topic Filter */}
+        <JournalArchive posts={JOURNAL_POSTS} />
       </main>
 
       {/* Obsidian Colophon Footer */}
