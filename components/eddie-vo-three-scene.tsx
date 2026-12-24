@@ -249,15 +249,15 @@ export function EddieVoThreeScene({ focusSide }: EddieVoThreeSceneProps) {
       return { line: new THREE.LineLoop(geo, mat), geo, mat }
     }
 
-    const outerRing = createRing(2.45, 0.085, 0xe6dcc8)
+    const outerRing = createRing(2.45, 0.065, 0xe6dcc8)
     outerRing.line.rotation.set(0.42, -0.24, 0)
     ringsGroup.add(outerRing.line)
 
-    const innerRing = createRing(1.82, 0.055, 0xffffff)
+    const innerRing = createRing(1.82, 0.04, 0xffffff)
     innerRing.line.rotation.set(-0.28, 0.38, 0.4)
     ringsGroup.add(innerRing.line)
 
-    const particleCount = 200
+    const particleCount = 140
     const positions = new Float32Array(particleCount * 3)
     const velocities = new Float32Array(particleCount * 3)
     const sizes = new Float32Array(particleCount)
@@ -265,17 +265,17 @@ export function EddieVoThreeScene({ focusSide }: EddieVoThreeSceneProps) {
     const phases = new Float32Array(particleCount)
 
     const resetParticle = (i: number, randomY: boolean) => {
-      const isEmber = Math.random() < 0.18
+      const isEmber = Math.random() < 0.2
       const i3 = i * 3
       positions[i3] = (Math.random() - 0.5) * 10.0
       positions[i3 + 1] = randomY ? (Math.random() - 0.5) * 7.0 : -3.6 - Math.random() * 0.6
       positions[i3 + 2] = -2.6 + Math.random() * 4.5
 
-      velocities[i3] = (Math.random() - 0.5) * (isEmber ? 0.0042 : 0.0024)
-      velocities[i3 + 1] = 0.0026 + Math.random() * (isEmber ? 0.0068 : 0.0038)
-      velocities[i3 + 2] = (Math.random() - 0.5) * 0.0016
+      velocities[i3] = (Math.random() - 0.5) * (isEmber ? 0.0028 : 0.0018)
+      velocities[i3 + 1] = 0.0018 + Math.random() * (isEmber ? 0.0044 : 0.0026)
+      velocities[i3 + 2] = (Math.random() - 0.5) * 0.0012
 
-      sizes[i] = isEmber ? 6.0 + Math.random() * 8.5 : 2.5 + Math.random() * 4.8
+      sizes[i] = isEmber ? 5.2 + Math.random() * 7.0 : 2.2 + Math.random() * 4.0
       kinds[i] = isEmber ? 1 : 0
       phases[i] = Math.random()
     }

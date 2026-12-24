@@ -50,11 +50,14 @@ export function EddieVoHero() {
   const [reducedMotion, setReducedMotion] = useState(false)
   const [videoEnded, setVideoEnded] = useState(false)
   const [videoUnmounted, setVideoUnmounted] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
 
-  // Portrait/video cursor spotlight + gentle parallax refs (zero React re-renders per frame)
+  // Direct DOM refs for 60fps scroll & pointer effects without React re-renders
   const heroStageRef = useRef<HTMLElement>(null)
+  const heroMediaRef = useRef<HTMLDivElement>(null)
   const portraitWrapRef = useRef<HTMLDivElement>(null)
   const portraitLightRef = useRef<HTMLDivElement>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -96,6 +99,7 @@ export function EddieVoHero() {
     return () => window.clearTimeout(timer)
   }, [videoEnded])
 
+  // Live editorial local time
   useEffect(() => {
     const updateClock = () => {
       try {
@@ -115,6 +119,47 @@ export function EddieVoHero() {
     return () => window.clearInterval(timer)
   }, [])
 
+  // Header scroll state, champagne progress hairline, and gentle hero scroll depth
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let raf = 0
+
+    const syncScroll = () => {
+      raf = 0
+      const y = window.scrollY
+      setIsScrolled(y > 48)
+
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1,
+      )
+      const progress = Math.min(1, Math.max(0, y / maxScroll))
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`
+      }
+
+      if (!reduced && heroMediaRef.current) {
+        const vh = window.innerHeight || 800
+        const ratio = Math.min(1, y / vh)
+        heroMediaRef.current.style.transform = `translate3d(0, ${(ratio * 56).toFixed(1)}px, 0) scale(${(1 + ratio * 0.045).toFixed(4)})`
+        heroMediaRef.current.style.opacity = (1 - ratio * 0.55).toFixed(3)
+      }
+    }
+
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(syncScroll)
+    }
+
+    syncScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+    }
+  }, [])
+
   // Scroll-reveal observer for below-the-fold sections
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>("[data-reveal]")
@@ -129,7 +174,7 @@ export function EddieVoHero() {
           }
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -40px 0px" },
+      { threshold: 0.14, rootMargin: "0px 0px -48px 0px" },
     )
 
     nodes.forEach((n) => observer.observe(n))
@@ -145,16 +190,16 @@ export function EddieVoHero() {
       const py = (e.clientY - rect.top) / Math.max(rect.height, 1)
 
       if (portraitLightRef.current) {
-        portraitLightRef.current.style.background = `radial-gradient(520px circle at ${(
+        portraitLightRef.current.style.background = `radial-gradient(540px circle at ${(
           px * 100
-        ).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(244, 224, 190, 0.18), transparent 65%)`
+        ).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(244, 224, 190, 0.17), transparent 65%)`
       }
       if (portraitWrapRef.current) {
-        const dx = (px - 0.5) * -14
-        const dy = (py - 0.5) * -10
+        const dx = (px - 0.5) * -12
+        const dy = (py - 0.5) * -8
         portraitWrapRef.current.style.transform = `translate3d(${dx.toFixed(
           1,
-        )}px, ${dy.toFixed(1)}px, 0) scale(1.02)`
+        )}px, ${dy.toFixed(1)}px, 0) scale(1.015)`
       }
     },
     [],
@@ -170,7 +215,7 @@ export function EddieVoHero() {
     try {
       await navigator.clipboard.writeText("hello@eddievo.com")
       setCopiedEmail(true)
-      window.setTimeout(() => setCopiedEmail(false), 2400)
+      window.setTimeout(() => setCopiedEmail(false), 2600)
     } catch {
       window.location.href = "mailto:hello@eddievo.com"
     }
@@ -178,16 +223,22 @@ export function EddieVoHero() {
 
   return (
     <div className="relative min-h-svh w-full overflow-x-hidden bg-background text-foreground">
-      {/* Custom Three.js volumetric noir light, click shockwave, orbital rings & 3D embers */}
+      {/* Custom Three.js volumetric noir light, click shockwave, orbital rings & champagne embers */}
       <EddieVoThreeScene focusSide={focusSide} />
 
       {/* Precision magnetic reticle cursor on desktop pointers */}
       <MagneticReticle />
 
-      {/* Top Sticky Editorial Header */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.04] bg-background/40 backdrop-blur-md transition-colors duration-500">
+      {/* Top Editorial Header — borderless over hero, frosted obsidian on scroll */}
+      <header
+        className={`fixed inset-x-0 top-0 z-40 transition-all duration-700 ${
+          isScrolled
+            ? "border-b border-white/[0.06] bg-background/75 backdrop-blur-xl"
+            : "border-b border-transparent bg-transparent"
+        }`}
+      >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
-          <span className="hidden text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/80 sm:inline-block">
+          <span className="hidden text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/75 sm:inline-block">
             Est. MCMLXXXVIII
           </span>
 
@@ -195,7 +246,7 @@ export function EddieVoHero() {
             id="nav-signature-home"
             href="/"
             data-magnetic
-            className="relative h-8 w-40 transition-opacity duration-500 hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne sm:mx-auto md:h-10 md:w-48"
+            className="relative h-8 w-40 transition-opacity duration-500 hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne sm:mx-auto md:h-10 md:w-48"
           >
             <Image
               src="/eddie-vo-signature.png"
@@ -203,13 +254,13 @@ export function EddieVoHero() {
               fill
               priority
               sizes="192px"
-              className="object-contain drop-shadow-[0_2px_20px_rgba(0,0,0,0.65)]"
+              className="object-contain drop-shadow-[0_2px_20px_rgba(0,0,0,0.7)]"
             />
           </Link>
 
           <nav
             aria-label="Section navigation"
-            className="flex items-center gap-6 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground"
+            className="flex items-center gap-7 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground"
           >
             <a
               id="nav-link-worlds"
@@ -237,6 +288,18 @@ export function EddieVoHero() {
             </Link>
           </nav>
         </div>
+
+        {/* Hairline champagne scroll progress bar */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-transparent"
+        >
+          <div
+            ref={progressBarRef}
+            className="h-full w-full origin-left bg-gradient-to-r from-champagne/40 via-champagne to-champagne/60 transition-transform duration-75"
+            style={{ transform: "scaleX(0)" }}
+          />
+        </div>
       </header>
 
       <main className="relative z-10">
@@ -254,55 +317,60 @@ export function EddieVoHero() {
             Eddie Vo — Operator, Builder, and Founder
           </h1>
 
-          {/* One-Shot Hero Video Cross-Fading Seamlessly Into Pixel-Matched Portrait */}
+          {/* Scroll-linked depth wrapper around one-shot video → pixel-matched feathered portrait */}
           <div
-            ref={portraitWrapRef}
-            className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out will-change-transform"
+            ref={heroMediaRef}
+            className="pointer-events-none absolute inset-0 z-[1] will-change-transform"
           >
-            {/* Always-mounted static portrait sized to match 16:9 object-cover video center 1:1 */}
             <div
-              className="relative aspect-square h-full min-h-[56.25vw] shrink-0"
-              style={{
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
-              }}
+              ref={portraitWrapRef}
+              className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out will-change-transform"
             >
-              <Image
-                src="/eddie-vo.jpg"
-                alt="Portrait of Eddie Vo in a dark tailored suit"
-                fill
-                priority
-                sizes="(min-width: 768px) 100vh, 100vw"
-                className="object-cover object-center opacity-95"
-              />
-            </div>
-
-            {/* One-shot 16:9 hero video: plays once, then dissolves smoothly into portrait */}
-            {!reducedMotion && !videoUnmounted && (
-              <video
-                ref={videoRef}
-                poster="/eddie-vo.jpg"
-                autoPlay
-                muted
-                playsInline
-                preload="auto"
-                aria-hidden="true"
-                onTimeUpdate={(e) => {
-                  const v = e.currentTarget
-                  if (v.duration > 0 && v.duration - v.currentTime <= 0.75) {
-                    setVideoEnded(true)
-                  }
+              {/* Always-mounted static portrait sized to match 16:9 object-cover video center 1:1 */}
+              <div
+                className="relative aspect-square h-full min-h-[56.25vw] shrink-0"
+                style={{
+                  maskImage:
+                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
                 }}
-                onEnded={() => setVideoEnded(true)}
-                className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-in-out ${
-                  videoEnded ? "opacity-0" : "opacity-95"
-                }`}
               >
-                <source src="/eddie-vo-hero.mp4" type="video/mp4" />
-              </video>
-            )}
+                <Image
+                  src="/eddie-vo.jpg"
+                  alt="Portrait of Eddie Vo in a dark tailored suit"
+                  fill
+                  priority
+                  sizes="(min-width: 768px) 100vh, 100vw"
+                  className="object-cover object-center opacity-95"
+                />
+              </div>
+
+              {/* One-shot 16:9 hero video: plays once, then dissolves smoothly into portrait */}
+              {!reducedMotion && !videoUnmounted && (
+                <video
+                  ref={videoRef}
+                  poster="/eddie-vo.jpg"
+                  autoPlay
+                  muted
+                  playsInline
+                  preload="auto"
+                  aria-hidden="true"
+                  onTimeUpdate={(e) => {
+                    const v = e.currentTarget
+                    if (v.duration > 0 && v.duration - v.currentTime <= 0.75) {
+                      setVideoEnded(true)
+                    }
+                  }}
+                  onEnded={() => setVideoEnded(true)}
+                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[1200ms] ease-in-out ${
+                    videoEnded ? "opacity-0" : "opacity-95"
+                  }`}
+                >
+                  <source src="/eddie-vo-hero.mp4" type="video/mp4" />
+                </video>
+              )}
+            </div>
           </div>
 
           {/* Cursor-tracked soft studio key-light over portrait */}
@@ -319,29 +387,33 @@ export function EddieVoHero() {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[3] [background:radial-gradient(110%_85%_at_50%_46%,transparent_30%,rgba(7,7,8,0.78)_100%)]"
+            className="pointer-events-none absolute inset-0 z-[3] [background:radial-gradient(110%_85%_at_50%_46%,transparent_30%,rgba(7,7,8,0.8)_100%)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-44 bg-gradient-to-t from-background via-background/80 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-48 bg-gradient-to-t from-background via-background/85 to-transparent"
           />
 
           {/* Top subtle editorial coordinates */}
-          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.42em] text-muted-foreground/65 md:px-12">
-            <span>Operator · Builder</span>
+          <div
+            className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
+            style={{ animationDelay: "120ms" }}
+          >
+            <span>Operator &middot; Builder</span>
             <span className="tabular-nums">
               {localClock ? `${localClock} Local` : "MMXXVI"}
             </span>
           </div>
 
           {/* Center Left / Right Magnetic Split-Portals */}
-          <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end pb-12 px-6 sm:items-center sm:pb-0 md:px-12">
-            <div className="flex w-full flex-col items-stretch justify-between gap-6 sm:flex-row sm:items-center sm:gap-8">
+          <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end px-6 pb-12 sm:items-center sm:pb-0 md:px-12">
+            <div className="flex w-full flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center sm:gap-8">
               {/* Portal 01: Company */}
               <MagneticWrapper
-                className={`transition-opacity duration-500 ${
-                  focusSide === "person" ? "sm:opacity-40" : "opacity-100"
+                className={`editorial-enter transition-opacity duration-500 ${
+                  focusSide === "person" ? "sm:opacity-35" : "opacity-100"
                 }`}
+                style={{ animationDelay: "280ms" }}
               >
                 <a
                   id="hero-portal-company"
@@ -353,27 +425,27 @@ export function EddieVoHero() {
                   onMouseLeave={() => setFocusSide("none")}
                   onFocus={() => setFocusSide("company")}
                   onBlur={() => setFocusSide("none")}
-                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/35 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-white/30 hover:bg-black/55 focus-visible:border-white/40 focus-visible:outline-none sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
+                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/40 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-white/25 hover:bg-black/60 focus-visible:border-white/40 focus-visible:outline-none sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
                 >
                   {/* Floating EV Monogram Reveal */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none mb-2 hidden h-9 w-9 origin-bottom-left scale-75 opacity-0 transition-all duration-500 ease-out group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 sm:block"
+                    className="pointer-events-none mb-2.5 hidden h-9 w-9 origin-bottom-left scale-75 opacity-0 transition-all duration-500 ease-out group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100 sm:block"
                   >
                     <Image
                       src="/ev-logo-white.png"
                       alt=""
                       width={36}
                       height={36}
-                      className="object-contain drop-shadow-[0_0_16px_rgba(255,255,255,0.3)]"
+                      className="object-contain drop-shadow-[0_0_16px_rgba(255,255,255,0.28)]"
                     />
                   </span>
 
-                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.45em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-foreground/80">
+                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-foreground/85">
                     01 / Venture
                   </span>
 
-                  <span className="inline-flex items-center gap-3 border-b border-foreground/25 pb-2 text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-500 group-hover:border-foreground group-hover:text-foreground">
+                  <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
                     <span
                       aria-hidden="true"
                       className="inline-block transition-transform duration-500 group-hover:-translate-x-1.5 group-focus-visible:-translate-x-1.5"
@@ -381,9 +453,17 @@ export function EddieVoHero() {
                       {"\u2190"}
                     </span>
                     <span>Eddie Vo, Company</span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-px bg-foreground/20"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-px origin-right scale-x-0 bg-foreground transition-transform duration-500 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100"
+                    />
                   </span>
 
-                  <span className="mt-2 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
+                  <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     Holdings, systems &amp; execution
                   </span>
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -392,9 +472,10 @@ export function EddieVoHero() {
 
               {/* Portal 02: Person */}
               <MagneticWrapper
-                className={`transition-opacity duration-500 sm:text-right ${
-                  focusSide === "company" ? "sm:opacity-40" : "opacity-100"
+                className={`editorial-enter transition-opacity duration-500 sm:text-right ${
+                  focusSide === "company" ? "sm:opacity-35" : "opacity-100"
                 }`}
+                style={{ animationDelay: "380ms" }}
               >
                 <Link
                   id="hero-portal-person"
@@ -404,18 +485,18 @@ export function EddieVoHero() {
                   onMouseLeave={() => setFocusSide("none")}
                   onFocus={() => setFocusSide("person")}
                   onBlur={() => setFocusSide("none")}
-                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/35 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-champagne/40 hover:bg-black/55 focus-visible:border-champagne/50 focus-visible:outline-none sm:items-end sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
+                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/40 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-champagne/40 hover:bg-black/60 focus-visible:border-champagne/50 focus-visible:outline-none sm:items-end sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
                 >
                   <span
                     aria-hidden="true"
-                    className="mb-2 hidden h-9 w-9 sm:block"
+                    className="mb-2.5 hidden h-9 w-9 sm:block"
                   />
 
-                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.45em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-champagne">
+                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-champagne">
                     02 / Biography
                   </span>
 
-                  <span className="inline-flex items-center gap-3 border-b border-foreground/25 pb-2 text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-500 group-hover:border-champagne group-hover:text-foreground">
+                  <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
                     <span>Eddie Vo, Person</span>
                     <span
                       aria-hidden="true"
@@ -423,9 +504,17 @@ export function EddieVoHero() {
                     >
                       {"\u2192"}
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-px bg-foreground/20"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-champagne transition-transform duration-500 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100"
+                    />
                   </span>
 
-                  <span className="mt-2 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
+                  <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     Philosophy, craft &amp; quiet ambition
                   </span>
                 </Link>
@@ -434,16 +523,19 @@ export function EddieVoHero() {
           </div>
 
           {/* Bottom Animated Scroll Cue */}
-          <div className="relative z-10 flex flex-col items-center pb-6">
+          <div
+            className="editorial-enter relative z-10 flex flex-col items-center pb-7"
+            style={{ animationDelay: "520ms" }}
+          >
             <a
               id="hero-scroll-cue"
               href="#worlds"
               data-magnetic
               aria-label="Scroll to Dualities section"
-              className="group flex flex-col items-center gap-3 text-[0.6rem] uppercase tracking-[0.45em] text-muted-foreground/70 transition-colors duration-500 hover:text-foreground"
+              className="group flex flex-col items-center gap-3 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/65 transition-colors duration-500 hover:text-foreground"
             >
               <span>Explore</span>
-              <span className="relative h-9 w-px overflow-hidden bg-white/10">
+              <span className="relative h-10 w-px overflow-hidden bg-white/10">
                 <span className="animate-scroll-line absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-transparent via-champagne to-transparent" />
               </span>
             </a>
@@ -451,41 +543,44 @@ export function EddieVoHero() {
         </section>
 
         {/* =========================================================
-            SECTION 01 — DUALITIES (3D Tilt & Cursor-Spotlight Panels)
+            SECTION 01 — DUALITIES (Watchmaker Monolith Panels)
            ========================================================= */}
         <section
           id="worlds"
           aria-labelledby="worlds-heading"
-          className="relative mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-36"
+          className="relative mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40"
         >
           <div
             data-reveal
-            className="mb-16 flex flex-col justify-between gap-6 border-b border-white/10 pb-10 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
+            className="mb-16 flex flex-col justify-between gap-8 border-b border-white/[0.08] pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
           >
             <div>
-              <p className="mb-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/85">
-                01 — Dualities
+              <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
+                <span>01</span>
+                <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
+                <span>Dualities</span>
               </p>
               <h2
                 id="worlds-heading"
-                className="font-serif text-3xl font-light tracking-wide text-foreground md:text-5xl"
+                className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground md:text-5xl"
               >
                 The person behind the company.
-                <span className="block text-foreground/60">
+                <span className="mt-1 block text-foreground/55">
                   The company behind the person.
                 </span>
               </h2>
             </div>
-            <p className="max-w-xs text-xs leading-relaxed tracking-wider text-muted-foreground">
+            <p className="max-w-xs text-xs leading-relaxed tracking-[0.08em] text-muted-foreground">
               Two expressions of a single standard — engineered for longevity,
               clarity, and decisive execution.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            {/* 3D Spotlight Tilt Card: Company */}
+            {/* Monolith I: Company */}
             <SpotlightTiltCard
               id="card-company"
+              watermark="I"
               onHoverChange={(h) => setFocusSide(h ? "company" : "none")}
             >
               <a
@@ -494,12 +589,12 @@ export function EddieVoHero() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-magnetic
-                className="group flex h-full flex-col justify-between p-8 md:p-12 focus-visible:outline-none"
+                className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
               >
                 <div>
-                  <div className="mb-10 flex items-center justify-between">
-                    <span className="text-[0.65rem] uppercase tracking-[0.45em] text-muted-foreground">
-                      I · Enterprise
+                  <div className="mb-12 flex min-h-8 items-center justify-between">
+                    <span className="text-[0.62rem] uppercase tracking-[0.45em] text-muted-foreground">
+                      I &middot; Enterprise
                     </span>
                     <div className="relative h-8 w-8 opacity-75 transition-all duration-500 group-hover:scale-110 group-hover:opacity-100">
                       <Image
@@ -515,19 +610,24 @@ export function EddieVoHero() {
                   <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-foreground md:text-4xl">
                     Eddie Vo, Company
                   </h3>
-                  <p className="font-serif text-lg font-light leading-relaxed text-foreground/75">
-                    Operating Ventures, capital deployment, and foundational
+                  <p className="max-w-md font-serif text-lg font-light leading-relaxed text-foreground/75">
+                    Operating ventures, capital deployment, and foundational
                     systems built with long-horizon discipline.
                   </p>
                 </div>
 
-                <div className="mt-14 flex items-center justify-between border-t border-white/10 pt-6">
-                  <span className="text-xs uppercase tracking-[0.35em] text-foreground/85 transition-colors duration-300 group-hover:text-foreground">
-                    Enter eddievo.co
-                  </span>
+                <div className="mt-16 flex items-center justify-between border-t border-white/[0.08] pt-6">
+                  <div>
+                    <span className="block text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-foreground">
+                      Enter eddievo.co
+                    </span>
+                    <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-muted-foreground/60">
+                      Holdings &amp; Systems
+                    </span>
+                  </div>
                   <span
                     aria-hidden="true"
-                    className="inline-block text-sm text-foreground/75 transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-foreground"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-sm text-foreground/75 transition-all duration-500 group-hover:border-white/35 group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                   >
                     {"\u2197"}
                   </span>
@@ -535,9 +635,10 @@ export function EddieVoHero() {
               </a>
             </SpotlightTiltCard>
 
-            {/* 3D Spotlight Tilt Card: Person */}
+            {/* Monolith II: Person */}
             <SpotlightTiltCard
               id="card-person"
+              watermark="II"
               warm
               onHoverChange={(h) => setFocusSide(h ? "person" : "none")}
             >
@@ -545,14 +646,14 @@ export function EddieVoHero() {
                 id="card-person-link"
                 href="/about"
                 data-magnetic
-                className="group flex h-full flex-col justify-between p-8 md:p-12 focus-visible:outline-none"
+                className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
               >
                 <div>
-                  <div className="mb-10 flex items-center justify-between">
-                    <span className="text-[0.65rem] uppercase tracking-[0.45em] text-champagne/85">
-                      II · Individual
+                  <div className="mb-12 flex min-h-8 items-center justify-between">
+                    <span className="text-[0.62rem] uppercase tracking-[0.45em] text-champagne/90">
+                      II &middot; Individual
                     </span>
-                    <span className="font-serif text-sm italic tracking-widest text-muted-foreground">
+                    <span className="font-serif text-sm italic tracking-[0.25em] text-muted-foreground/80">
                       MCMLXXXVIII
                     </span>
                   </div>
@@ -560,19 +661,24 @@ export function EddieVoHero() {
                   <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-foreground md:text-4xl">
                     Eddie Vo, Person
                   </h3>
-                  <p className="font-serif text-lg font-light leading-relaxed text-foreground/75">
+                  <p className="max-w-md font-serif text-lg font-light leading-relaxed text-foreground/75">
                     Notes on philosophy, personal craft, and the convictions
                     that remain when external noise falls away.
                   </p>
                 </div>
 
-                <div className="mt-14 flex items-center justify-between border-t border-white/10 pt-6">
-                  <span className="text-xs uppercase tracking-[0.35em] text-foreground/85 transition-colors duration-300 group-hover:text-champagne">
-                    Read Biography
-                  </span>
+                <div className="mt-16 flex items-center justify-between border-t border-white/[0.08] pt-6">
+                  <div>
+                    <span className="block text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
+                      Read Biography
+                    </span>
+                    <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-muted-foreground/60">
+                      Philosophy &amp; Craft
+                    </span>
+                  </div>
                   <span
                     aria-hidden="true"
-                    className="inline-block text-sm text-foreground/75 transition-transform duration-500 group-hover:translate-x-1.5 group-hover:text-champagne"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-sm text-foreground/75 transition-all duration-500 group-hover:border-champagne/50 group-hover:text-champagne group-hover:translate-x-1"
                   >
                     {"\u2192"}
                   </span>
@@ -588,28 +694,35 @@ export function EddieVoHero() {
         <section
           id="ethos"
           aria-labelledby="ethos-heading"
-          className="relative mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-36"
+          className="relative mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40"
         >
           <div
             data-reveal
-            className="mb-20 max-w-4xl opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
+            className="mb-24 max-w-4xl opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
           >
             <p
               id="ethos-heading"
-              className="mb-6 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/85"
+              className="mb-8 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90"
             >
-              02 — Ethos
+              <span>02</span>
+              <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
+              <span>Ethos</span>
             </p>
-            <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-5xl">
-              &ldquo;Built between discipline and desire — a life measured in
-              craft, quiet ambition, and the work that remains when the noise
-              falls away.&rdquo;
-            </blockquote>
+            <figure className="border-l border-champagne/35 pl-7 md:pl-12">
+              <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-[2.75rem]">
+                &ldquo;Built between discipline and desire — a life measured in
+                craft, quiet ambition, and the work that remains when the noise
+                falls away.&rdquo;
+              </blockquote>
+              <figcaption className="mt-6 text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/70">
+                &mdash; Eddie Vo &middot; Operating Principles
+              </figcaption>
+            </figure>
           </div>
 
           <div
             data-reveal
-            className="divide-y divide-white/10 border-y border-white/10 opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
+            className="divide-y divide-white/[0.08] border-y border-white/[0.08] opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
           >
             {PRINCIPLES.map((item, idx) => {
               const isOpen = activePrinciple === idx
@@ -618,7 +731,7 @@ export function EddieVoHero() {
                   {/* Sliding champagne hairline indicator */}
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-champagne/80 via-champagne/30 to-transparent transition-transform duration-700 ${
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-gradient-to-r from-champagne/85 via-champagne/30 to-transparent transition-transform duration-700 ${
                       isOpen ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50"
                     }`}
                   />
@@ -630,32 +743,61 @@ export function EddieVoHero() {
                     aria-expanded={isOpen}
                     onClick={() => setActivePrinciple(idx)}
                     onMouseEnter={() => setActivePrinciple(idx)}
-                    className="flex w-full cursor-pointer flex-col gap-4 py-8 text-left transition-colors duration-300 focus-visible:outline-none md:flex-row md:items-baseline md:justify-between md:py-10"
+                    className="flex w-full cursor-pointer flex-col gap-4 py-9 text-left transition-colors duration-300 focus-visible:outline-none md:flex-row md:items-baseline md:justify-between md:py-11"
                   >
                     <div className="flex items-baseline gap-6 md:w-5/12">
-                      <span className="w-8 font-serif text-sm italic tracking-widest text-champagne/85">
+                      <span
+                        className={`w-8 font-serif text-sm italic tracking-widest transition-colors duration-500 ${
+                          isOpen ? "text-champagne" : "text-champagne/55"
+                        }`}
+                      >
                         {item.numeral}
                       </span>
-                      <span className="font-serif text-2xl font-light tracking-wide text-foreground transition-transform duration-500 group-hover:translate-x-1 md:text-3xl">
+                      <span
+                        className={`font-serif text-2xl font-light tracking-wide transition-all duration-500 md:text-3xl ${
+                          isOpen
+                            ? "translate-x-1 text-foreground"
+                            : "text-foreground/75 group-hover:translate-x-1 group-hover:text-foreground"
+                        }`}
+                      >
                         {item.title}
                       </span>
                     </div>
 
-                    <div className="pl-14 md:w-7/12 md:pl-0">
-                      <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
-                        {item.subtitle}
-                      </p>
-                      <div
-                        className={`grid transition-all duration-500 ease-out ${
-                          isOpen
-                            ? "mt-4 grid-rows-[1fr] opacity-100"
-                            : "mt-0 grid-rows-[0fr] opacity-0"
-                        }`}
-                      >
-                        <p className="overflow-hidden font-serif text-lg font-light leading-relaxed text-foreground/75">
-                          {item.detail}
+                    <div className="flex items-start justify-between gap-6 pl-14 md:w-7/12 md:pl-0">
+                      <div className="flex-1">
+                        <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                          {item.subtitle}
                         </p>
+                        <div
+                          className={`grid transition-all duration-500 ease-out ${
+                            isOpen
+                              ? "mt-4 grid-rows-[1fr] opacity-100"
+                              : "mt-0 grid-rows-[0fr] opacity-0"
+                          }`}
+                        >
+                          <p className="overflow-hidden font-serif text-lg font-light leading-relaxed text-foreground/75">
+                            {item.detail}
+                          </p>
+                        </div>
                       </div>
+
+                      {/* Minimalist tactile + / — indicator */}
+                      <span
+                        aria-hidden="true"
+                        className="relative mt-1.5 hidden h-3 w-3 shrink-0 sm:block"
+                      >
+                        <span
+                          className={`absolute inset-x-0 top-1/2 h-px -translate-y-1/2 transition-colors duration-500 ${
+                            isOpen ? "bg-champagne" : "bg-white/30"
+                          }`}
+                        />
+                        <span
+                          className={`absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/30 transition-transform duration-500 ${
+                            isOpen ? "scale-y-0" : "scale-y-100"
+                          }`}
+                        />
+                      </span>
                     </div>
                   </button>
                 </div>
@@ -663,74 +805,104 @@ export function EddieVoHero() {
             })}
           </div>
         </section>
+
+        {/* =========================================================
+            SECTION 03 — PRIVATE CORRESPONDENCE MONOGRAPH BAND
+           ========================================================= */}
+        <section
+          id="correspondence"
+          aria-labelledby="correspondence-heading"
+          className="relative mx-auto max-w-4xl px-6 py-28 text-center md:px-12 md:py-40"
+        >
+          <div
+            data-reveal
+            className="flex flex-col items-center opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
+          >
+            <span
+              aria-hidden="true"
+              className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-champagne/45 to-transparent"
+            />
+            <p className="mb-5 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
+              03 &mdash; Correspondence
+            </p>
+            <h2
+              id="correspondence-heading"
+              className="font-serif text-3xl font-light tracking-wide text-foreground sm:text-4xl md:text-5xl"
+            >
+              Built for the long horizon.
+            </h2>
+            <p className="mt-5 max-w-md font-serif text-lg font-light leading-relaxed text-muted-foreground">
+              For select ventures, private partnerships, or direct dialogue.
+            </p>
+
+            <div className="mt-12">
+              <MagneticWrapper>
+                <button
+                  id="copy-email-btn"
+                  type="button"
+                  data-magnetic
+                  onClick={handleCopyEmail}
+                  className="group relative inline-flex min-h-12 cursor-pointer items-center gap-4 border border-white/15 bg-white/[0.02] px-8 py-3.5 text-xs uppercase tracking-[0.36em] text-foreground/90 backdrop-blur-sm transition-all duration-500 hover:border-champagne/60 hover:bg-champagne/[0.06] hover:text-foreground focus-visible:border-champagne focus-visible:outline-none"
+                >
+                  <span>
+                    {copiedEmail ? "Copied to clipboard" : "hello@eddievo.com"}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-champagne transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    {copiedEmail ? "\u2713" : "\u2197"}
+                  </span>
+                </button>
+              </MagneticWrapper>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* =========================================================
-          FOOTER — Minimalist Monument & One-Click Correspondence
+          FOOTER — Whisper-Quiet Editorial Colophon
          ========================================================= */}
-      <footer className="relative z-10 border-t border-white/10 bg-black/40 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-12 px-6 py-16 md:flex-row md:items-end md:px-12 md:py-20">
-          <div className="space-y-6">
-            <div className="relative h-8 w-40 opacity-90">
-              <Image
-                src="/eddie-vo-signature.png"
-                alt="Eddie Vo signature"
-                fill
-                sizes="160px"
-                className="object-contain object-left"
-              />
-            </div>
-            <p className="max-w-sm font-serif text-base font-light tracking-wide text-muted-foreground">
-              Direct inquiries &amp; private correspondence.
-            </p>
-            <button
-              id="copy-email-btn"
-              type="button"
+      <footer className="relative z-10 border-t border-white/[0.08] bg-black/45 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-8 px-6 py-12 md:flex-row md:px-12">
+          <div className="relative h-7 w-36 opacity-85">
+            <Image
+              src="/eddie-vo-signature.png"
+              alt="Eddie Vo signature"
+              fill
+              sizes="144px"
+              className="object-contain md:object-left"
+            />
+          </div>
+
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center justify-center gap-8 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground"
+          >
+            <a
+              id="footer-link-company"
+              href="https://eddievo.co"
+              target="_blank"
+              rel="noopener noreferrer"
               data-magnetic
-              onClick={handleCopyEmail}
-              className="group inline-flex min-h-11 cursor-pointer items-center gap-3 border-b border-white/25 pb-1.5 text-xs uppercase tracking-[0.34em] text-foreground/90 transition-colors duration-300 hover:border-champagne hover:text-champagne focus-visible:border-champagne focus-visible:outline-none"
+              className="transition-colors duration-300 hover:text-foreground"
             >
-              <span>
-                {copiedEmail ? "Copied to clipboard" : "hello@eddievo.com"}
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-champagne transition-transform duration-300 group-hover:translate-x-1"
-              >
-                {copiedEmail ? "\u2713" : "\u2197"}
-              </span>
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-6 md:items-end">
-            <nav
-              aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-8 text-xs uppercase tracking-[0.32em] text-muted-foreground"
+              Company {"\u2197"}
+            </a>
+            <Link
+              id="footer-link-about"
+              href="/about"
+              data-magnetic
+              className="transition-colors duration-300 hover:text-foreground"
             >
-              <a
-                id="footer-link-company"
-                href="https://eddievo.co"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-magnetic
-                className="transition-colors duration-300 hover:text-foreground"
-              >
-                Company {"\u2197"}
-              </a>
-              <Link
-                id="footer-link-about"
-                href="/about"
-                data-magnetic
-                className="transition-colors duration-300 hover:text-foreground"
-              >
-                Biography {"\u2192"}
-              </Link>
-            </nav>
+              Biography {"\u2192"}
+            </Link>
+          </nav>
 
-            <p className="text-[0.65rem] uppercase tracking-[0.4em] text-muted-foreground/65">
-              &copy; {new Date().getFullYear()} Eddie Vo &middot; Est. MCMLXXXVIII
-            </p>
-          </div>
+          <p className="flex items-center gap-3 text-[0.62rem] uppercase tracking-[0.4em] text-muted-foreground/65">
+            <span>&copy; {new Date().getFullYear()}</span>
+            <span>Eddie Vo &middot; Est. MCMLXXXVIII</span>
+          </p>
         </div>
       </footer>
     </div>
@@ -743,9 +915,11 @@ export function EddieVoHero() {
 function MagneticWrapper({
   children,
   className = "",
+  style,
 }: {
   children: ReactNode
   className?: string
+  style?: React.CSSProperties
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -755,8 +929,8 @@ function MagneticWrapper({
     const rect = el.getBoundingClientRect()
     const cx = rect.left + rect.width / 2
     const cy = rect.top + rect.height / 2
-    const dx = (e.clientX - cx) * 0.16
-    const dy = (e.clientY - cy) * 0.18
+    const dx = (e.clientX - cx) * 0.14
+    const dy = (e.clientY - cy) * 0.16
     el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`
   }
 
@@ -771,6 +945,7 @@ function MagneticWrapper({
       ref={ref}
       onMouseMove={onMove}
       onMouseLeave={onLeave}
+      style={style}
       className={`transition-transform duration-300 ease-out will-change-transform ${className}`}
     >
       {children}
@@ -779,16 +954,18 @@ function MagneticWrapper({
 }
 
 /**
- * 3D Perspective Tilt + Radial Cursor-Spotlight Monolith Card.
+ * 3D Perspective Tilt + Radial Cursor-Spotlight Monolith Card with watchmaker corner ticks.
  */
 function SpotlightTiltCard({
   id,
   children,
+  watermark,
   warm = false,
   onHoverChange,
 }: {
   id: string
   children: ReactNode
+  watermark: string
   warm?: boolean
   onHoverChange?: (hovered: boolean) => void
 }) {
@@ -804,17 +981,17 @@ function SpotlightTiltCard({
     const px = x / Math.max(rect.width, 1)
     const py = y / Math.max(rect.height, 1)
 
-    const rotX = (0.5 - py) * 7.5
-    const rotY = (px - 0.5) * 9.0
-    card.style.transform = `perspective(1100px) rotateX(${rotX.toFixed(
+    const rotX = (0.5 - py) * 6.0
+    const rotY = (px - 0.5) * 7.5
+    card.style.transform = `perspective(1200px) rotateX(${rotX.toFixed(
       2,
     )}deg) rotateY(${rotY.toFixed(2)}deg) translateY(-3px)`
 
     if (glowRef.current) {
       const rgb = warm ? "214, 178, 124" : "220, 230, 245"
-      glowRef.current.style.background = `radial-gradient(460px circle at ${x.toFixed(
+      glowRef.current.style.background = `radial-gradient(480px circle at ${x.toFixed(
         0,
-      )}px ${y.toFixed(0)}px, rgba(${rgb}, 0.14), transparent 65%)`
+      )}px ${y.toFixed(0)}px, rgba(${rgb}, 0.13), transparent 65%)`
     }
   }
 
@@ -827,10 +1004,14 @@ function SpotlightTiltCard({
     onHoverChange?.(false)
     if (cardRef.current) {
       cardRef.current.style.transform =
-        "perspective(1100px) rotateX(0deg) rotateY(0deg) translateY(0px)"
+        "perspective(1200px) rotateX(0deg) rotateY(0deg) translateY(0px)"
     }
     if (glowRef.current) glowRef.current.style.opacity = "0"
   }
+
+  const tickColor = warm
+    ? "border-champagne/40 group-hover/card:border-champagne/80"
+    : "border-white/25 group-hover/card:border-white/60"
 
   return (
     <div
@@ -840,8 +1021,34 @@ function SpotlightTiltCard({
       onMouseMove={handleMove}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
-      className="relative overflow-hidden rounded-sm border border-white/[0.11] bg-gradient-to-b from-white/[0.04] to-black/60 backdrop-blur-md opacity-0 translate-y-6 transition-[transform,border-color,opacity] duration-500 ease-out hover:border-white/25 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 will-change-transform"
+      className="group/card relative overflow-hidden rounded-[2px] border border-white/[0.09] bg-gradient-to-b from-white/[0.035] to-black/70 backdrop-blur-md opacity-0 translate-y-6 transition-[transform,border-color,opacity] duration-500 ease-out hover:border-white/20 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 will-change-transform"
     >
+      {/* Watchmaker architectural corner ticks */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-0 top-0 h-2.5 w-2.5 border-l border-t transition-colors duration-500 ${tickColor}`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute right-0 top-0 h-2.5 w-2.5 border-r border-t transition-colors duration-500 ${tickColor}`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l transition-colors duration-500 ${tickColor}`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-0 right-0 h-2.5 w-2.5 border-b border-r transition-colors duration-500 ${tickColor}`}
+      />
+
+      {/* Oversized faint serif watermark numeral */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 right-6 select-none font-serif text-[10rem] font-light leading-none text-white/[0.028] transition-transform duration-700 group-hover/card:-translate-y-2"
+      >
+        {watermark}
+      </span>
+
       {/* Cursor-tracked specular surface glow */}
       <div
         ref={glowRef}
@@ -897,13 +1104,13 @@ function MagneticReticle() {
 
       if (ringRef.current) {
         const scale = hovered ? 1.65 : 1
-        ringRef.current.style.opacity = visible ? (hovered ? "0.85" : "0.4") : "0"
+        ringRef.current.style.opacity = visible ? (hovered ? "0.85" : "0.38") : "0"
         ringRef.current.style.transform = `translate3d(${rx.toFixed(
           1,
         )}px, ${ry.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale})`
       }
       if (dotRef.current) {
-        dotRef.current.style.opacity = visible ? (hovered ? "0" : "0.85") : "0"
+        dotRef.current.style.opacity = visible ? (hovered ? "0" : "0.8") : "0"
         dotRef.current.style.transform = `translate3d(${tx.toFixed(
           1,
         )}px, ${ty.toFixed(1)}px, 0) translate(-50%, -50%)`
