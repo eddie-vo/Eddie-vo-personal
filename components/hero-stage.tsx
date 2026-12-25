@@ -48,6 +48,7 @@ const BACKDROP_VERTEX = /* glsl */ `
 const BACKDROP_FRAGMENT = /* glsl */ `
   precision highp float;
   uniform sampler2D uCore, uCool, uWarm, uDepth;
+  const float STAGE_EXPOSURE = 0.42; // overall brightness of the hall
   uniform vec2 uPlateScale;   // screen NDC to plate NDC
   uniform vec2 uPlateShift;
   uniform vec2 uParallax;
@@ -98,7 +99,7 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     float front = length(h) - uPulseAge * 1.7;
     light *= 1.0 + 2.4 * uPulse * exp(-front * front * 26.0);
 
-    vec3 col = pow(1.0 - exp(-light * 1.25), vec3(1.0 / 1.95));
+    vec3 col = pow(1.0 - exp(-light * STAGE_EXPOSURE), vec3(1.0 / 1.75));
     col += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.014;
     gl_FragColor = vec4(max(col, 0.0), 1.0);
   }
