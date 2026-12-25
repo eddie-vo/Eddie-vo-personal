@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { JOURNAL_POSTS } from '@/lib/journal'
+import { getAllPosts } from '@/lib/posts'
 
 export const dynamic = 'force-static'
 
@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ]
 
-  const postRoutes: MetadataRoute.Sitemap = JOURNAL_POSTS.map((post) => ({
+  const postRoutes: MetadataRoute.Sitemap = getAllPosts().map((post) => ({
     url: `https://eddievo.com/blog/${post.slug}/`,
     lastModified: post.publishedAt,
     changeFrequency: 'monthly',

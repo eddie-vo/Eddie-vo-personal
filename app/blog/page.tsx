@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import type { Metadata } from "next"
-import { JOURNAL_POSTS } from "@/lib/journal"
+import { getAllPosts } from "@/lib/posts"
 import { JournalArchive } from "@/components/journal-archive"
 
 export const metadata: Metadata = {
@@ -68,7 +68,7 @@ export default function BlogIndexPage() {
         </section>
 
         {/* Warm Editorial White Archive with Topic Filter */}
-        <JournalArchive posts={JOURNAL_POSTS} />
+        <JournalArchive posts={getAllPosts().map(({ markdown: _markdown, ...post }) => post)} />
       </main>
 
       {/* Obsidian Colophon Footer */}

@@ -2,23 +2,21 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
-import {
-  JOURNAL_POSTS,
-  formatJournalDate,
-  getJournalPost,
-} from "@/lib/journal"
+import { ArticleMarkdown } from "@/components/article-markdown"
+import { formatJournalDate } from "@/lib/journal"
+import { getAllPosts, getPost } from "@/lib/posts"
 
 type Props = {
   params: Promise<{ slug: string }>
 }
 
 export function generateStaticParams() {
-  return JOURNAL_POSTS.map((post) => ({ slug: post.slug }))
+  return getAllPosts().map((post) => ({ slug: post.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  const post = getJournalPost(slug)
+  const post = getPost(slug)
   if (!post) return {}
 
   return {
@@ -53,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BlogPostPage({ params }: Props) {
   const { slug } = await params
-  const post = getJournalPost(slug)
+  const post = getPost(slug)
   if (!post) notFound()
 
   const jsonLd = {
@@ -75,7 +73,7 @@ export default async function BlogPostPage({ params }: Props) {
     <div className="min-h-svh w-full bg-[#080809] text-foreground">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       {/* Sticky Obsidian Header */}
@@ -152,9 +150,11 @@ export default async function BlogPostPage({ params }: Props) {
         <article className="bg-[#f6f4ef] text-[#0d0d0f]">
           <div className="mx-auto max-w-3xl px-6 py-20 md:px-10 md:py-28">
             <div className="space-y-8 font-serif text-xl font-light leading-[1.8] tracking-[0.01em] text-[#0d0d0f]/85 md:text-[1.35rem]">
-              {post.body.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
+              {post.markdown ? (
+                <ArticleMarkdown>{post.markdown}</ArticleMarkdown>
+              ) : (
+                post.body.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+              )}
             </div>
 
             <div className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-black/10 pt-8 text-xs uppercase tracking-[0.34em]">
