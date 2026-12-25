@@ -15,10 +15,10 @@ import { loadSplats, type SplatCloud } from "@/lib/hero-splats"
 
 const PORTRAIT_URL = "/hero/portrait-v1.evs"
 const PLATE_URLS = {
-  uCore: "/hero/stage-core-v1.webp",
-  uCool: "/hero/stage-cool-v1.webp",
-  uWarm: "/hero/stage-warm-v1.webp",
-  uDepth: "/hero/stage-depth-v1.webp",
+  uCore: "/hero/stage-core-v2.webp",
+  uCool: "/hero/stage-cool-v2.webp",
+  uWarm: "/hero/stage-warm-v2.webp",
+  uDepth: "/hero/stage-depth-v2.webp",
 }
 
 /** Must match scripts/hero/stage.py */
@@ -64,7 +64,7 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     vec2 ndc = vUv * 2.0 - 1.0;
     vec2 base = (ndc * uPlateScale + uPlateShift) * 0.5 + 0.5;
 
-    // Depth parallax about the portrait: the far wall shifts most, the ring least
+    // Depth parallax about the portrait: the far wall shifts most, the slabs least
     vec2 uv = base;
     float near = 0.0;
     for (int i = 0; i < 5; i++) {
@@ -77,15 +77,6 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     vec3 cool = decode(uCool, uv);
     vec3 warm = decode(uWarm, uv);
 
-    // A slow glint travels round the brass
-    vec2 ring = (uv - 0.5) * vec2(${PLATE_ASPECT.toFixed(2)}, 1.0) * ${PLATE_OVERSCAN.toFixed(2)};
-    ring.y -= 0.045;
-    float angle = atan(ring.y, ring.x);
-    float glint = pow(0.5 + 0.5 * cos(angle - uTime * 0.42), 14.0)
-                + 0.6 * pow(0.5 + 0.5 * cos(angle + uTime * 0.27 + 2.0), 22.0);
-    float metal = smoothstep(0.12, 0.7, core.r);
-    core *= 1.0 + metal * glint * 1.9;
-
     vec3 light = core * uLevels.x + cool * uLevels.y + warm * uLevels.z;
 
     // Haze drifting through the beams
@@ -93,9 +84,9 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     float haze = noise(h * 1.6 + vec2(uTime * 0.05, -uTime * 0.03))
                * noise(h * 3.1 - vec2(uTime * 0.04, uTime * 0.02));
     float beam = exp(-2.2 * dot(h * vec2(0.8, 0.6), h * vec2(0.8, 0.6)));
-    light += vec3(1.0, 0.86, 0.68) * haze * beam * 0.035 * uLevels.x;
+    light += vec3(0.95, 0.97, 1.0) * haze * beam * 0.035 * uLevels.x;
     light += vec3(0.62, 0.78, 1.0) * haze * smoothstep(0.2, -1.0, ndc.x) * 0.05 * uLevels.y;
-    light += vec3(1.0, 0.66, 0.36) * haze * smoothstep(-0.2, 1.0, ndc.x) * 0.05 * uLevels.z;
+    light += vec3(1.0, 0.78, 0.60) * haze * smoothstep(-0.2, 1.0, ndc.x) * 0.05 * uLevels.z;
 
     // Click: a ring of light runs outward along the architecture
     float front = length(h) - uPulseAge * 1.7;
@@ -141,15 +132,15 @@ const SPLAT_VERTEX = /* glsl */ `
     // Fade the cropped bottom of the photograph
     col.a *= smoothstep(-0.98, -0.72, p.y);
 
-    // Entrance: light leaves the brass ring and settles into the portrait
+    // Entrance: light streams in from both sides of the hall and settles into the portrait
     float start = 0.42 * rnd + 0.18 * (0.5 - 0.5 * p.y);
     float f = clamp((uForm - start * 0.62) / 0.55, 0.0, 1.0);
     f = 1.0 - pow(1.0 - f, 3.0);
     float away = 1.0 - f;
-    float a = r2 * 6.28318 + away * 1.5;
-    vec3 ring = vec3(cos(a) * 0.98, sin(a) * 0.98 + 0.12, -1.3 - r3 * 1.4);
+    float side = r2 < 0.5 ? -1.0 : 1.0;
+    vec3 source = vec3(side * (1.5 + 1.1 * r3), p.y * 0.55 + (fract(r2 * 7.0) - 0.5) * 1.1, -2.4 + r3 * 2.6);
     vec3 swirl = vec3(sin(p.y * 5.0 + rnd * 6.0), cos(p.x * 6.0 + r2 * 6.0), 1.4 * r3) * 0.35;
-    p = mix(p, ring, away) + swirl * away * f * 1.6;
+    p = mix(p, source, away) + swirl * away * f * 1.6;
 
     // Exit: the portrait lifts away as dust while the page scrolls
     float s = smoothstep(rnd * 0.55, rnd * 0.55 + 0.45, uScatter);
@@ -190,10 +181,10 @@ const SPLAT_VERTEX = /* glsl */ `
     float rimC = pow(clamp(-n.x, 0.0, 1.0), 2.2), rimW = pow(clamp(n.x, 0.0, 1.0), 2.2);
     vec3 c = col.rgb;
     float cloth = 1.0 - smoothstep(0.12, 0.34, col.r);
-    c += cloth * (c * 1.0 + 0.045) * (rimC * uSide.x * vec3(0.62, 0.80, 1.0) + rimW * uSide.y * vec3(1.0, 0.68, 0.38));
-    c += (c + 0.05) * wave * vec3(1.0, 0.82, 0.58);
+    c += cloth * (c * 1.0 + 0.045) * (rimC * uSide.x * vec3(0.62, 0.80, 1.0) + rimW * uSide.y * vec3(1.0, 0.78, 0.60));
+    c += (c + 0.05) * wave * vec3(0.95, 0.97, 1.0);
 
-    vec3 ember = mix(vec3(0.80, 0.50, 0.24), vec3(1.0, 0.88, 0.68), r3) * (0.55 + 0.45 * sin(uTime * 3.0 + rnd * 40.0));
+    vec3 ember = mix(vec3(0.52, 0.55, 0.60), vec3(1.0, 0.98, 0.95), r3) * (0.55 + 0.45 * sin(uTime * 3.0 + rnd * 40.0));
     float glow = smoothstep(0.02, 0.5, loose);
     c = mix(c, ember, glow);
     float alpha = col.a * mix(1.0, 0.5 * step(0.45, r2), glow);
@@ -238,7 +229,7 @@ const EMBER_FRAGMENT = /* glsl */ `
   varying float vHot;
   void main() {
     float c = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
-    vec3 col = mix(vec3(0.85, 0.85, 0.88), vec3(1.0, 0.74, 0.42), vHot);
+    vec3 col = mix(vec3(0.85, 0.85, 0.88), vec3(1.0, 0.96, 0.90), vHot);
     gl_FragColor = vec4(col * c * c * vA * mix(0.22, 0.7, vHot), 1.0);
   }
 `
@@ -621,8 +612,8 @@ function runStage(
     const flicker = 1 + 0.035 * Math.sin(now * 0.8)
     backdropUniforms.uLevels.value.set(
       lightsUp * flicker * (0.85 - 0.3 * Math.max(cool, warm)) * (1 - 0.6 * scatter),
-      lightsUp * (0.4 + 1.5 * cool - 0.3 * warm),
-      lightsUp * (0.4 + 1.5 * warm - 0.3 * cool),
+      lightsUp * (0.3 + 0.75 * cool - 0.22 * warm),
+      lightsUp * (0.22 + 1.0 * warm - 0.16 * cool),
     )
     backdropUniforms.uParallax.value.set(yaw * 0.16, pitch * 0.16)
     backdropUniforms.uTime.value = now

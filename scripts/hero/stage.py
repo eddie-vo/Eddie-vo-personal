@@ -1,5 +1,5 @@
 """Hero stage for eddievo.com. usage: scene.py outprefix width spp group[,group] ; groups core,cool,warm,depth"""
-import bpy, math, sys, random
+import bpy, math, sys
 from mathutils import Vector
 out,W,spp,groups=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4].split(',')
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -10,39 +10,23 @@ def mat(n,col,metal,rough,aniso=0):
     return m,b
 obs,_=mat('obsidian',(.018,.018,.021),0,.22)
 fin,fb=mat('fin',(.055,.053,.052),.75,.38)
-brass,bb=mat('brass',(.86,.60,.33),1,.24)
 flo,fl=mat('floor',(.012,.012,.013),0,.11)
 # worn floor and brushed fins: roughness from noise
-for m,b,sc,lo,hi in((flo,fl,(.5,.5,.5),.06,.2),(fin,fb,(30,30,.6),.26,.5),(brass,bb,(14,14,14),.16,.32)):
+for m,b,sc,lo,hi in((flo,fl,(.5,.5,.5),.06,.2),(fin,fb,(30,30,.6),.26,.5)):
     nt=m.node_tree; tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=sc
     n=nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Detail'].default_value=5; r=nt.nodes.new('ShaderNodeMapRange')
     r.inputs['From Min'].default_value=.3; r.inputs['From Max'].default_value=.7; r.inputs['To Min'].default_value=lo; r.inputs['To Max'].default_value=hi
     nt.links.new(tc.outputs['Object'],mp.inputs[0]); nt.links.new(mp.outputs[0],n.inputs['Vector'])
     nt.links.new(n.outputs[0],r.inputs['Value']); nt.links.new(r.outputs[0],b.inputs['Roughness'])
-def arc(name,R,w,d,a0,a1,y,m,z=.12,bev=.006,seg=220):
-    """rectangular-section arc in the XZ plane"""
-    v=[];f=[];n=max(12,int(seg*(a1-a0)/6.2832)); closed=(a1-a0)>6.28
-    k=n if closed else n+1
-    for i in range(k):
-        a=a0+(a1-a0)*i/n
-        for r,yy in((R-w/2,-d/2),(R+w/2,-d/2),(R+w/2,d/2),(R-w/2,d/2)): v.append((math.cos(a)*r,yy,math.sin(a)*r))
-    for i in range(n):
-        j=(i+1)%k
-        for q in range(4): f.append((i*4+q,i*4+(q+1)%4,j*4+(q+1)%4,j*4+q))
-    if not closed: f+= [(3,2,1,0),((k-1)*4,(k-1)*4+1,(k-1)*4+2,(k-1)*4+3)]
-    me=bpy.data.meshes.new(name); me.from_pydata(v,[],f); me.update(); o=bpy.data.objects.new(name,me); S.collection.objects.link(o)
-    o.location=(0,y,z); me.materials.append(m)
-    b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=3; b.limit_method='ANGLE'
-    return o
-random.seed(8)
-T=2*math.pi
-# receding aperture: heavy black rings, each edged by a fine brass line, with cuts
-for i in range(6):
-    y=1.5+i*.95; R=1.0+i*.085
-    g=.16+.05*(i%3); st=random.uniform(0,T) if i else .95
-    arc(f'o{i}',R+.13,.24,.20,st,st+T-g,y,obs,bev=.012)
-    arc(f'b{i}',R,.013+.002*i,.05,st+.0,st+T*.999 if i%2==0 else st+T*.72,y-.09,brass,bev=.002)
-arc('hair',.84,.006,.006,0,T,1.2,brass,bev=.001,seg=400)
+# receding pairs of tall obsidian slabs frame an opening behind the portrait
+bpy.ops.mesh.primitive_cube_add(size=1); slab=bpy.context.object; sm=slab.data; sm.materials.append(obs)
+for i in range(5):
+    y=2.0+i*1.75
+    for side in(-1,1):
+        o=bpy.data.objects.new(f's{i}{side}',sm); S.collection.objects.link(o)
+        o.scale=(.42,.16,9); o.location=(side*(1.62+i*.17),y,2.5); o.rotation_euler=(0,0,side*.22)
+        b=o.modifiers.new('b','BEVEL'); b.width=.012; b.segments=3
+bpy.data.objects.remove(slab)
 # fin colonnade
 bpy.ops.mesh.primitive_cube_add(size=1); cube=bpy.context.object; me=cube.data; me.materials.append(fin)
 for side in(-1,1):
@@ -59,13 +43,13 @@ def area(g,loc,tgt,sx,sy,p,col,vis=False):
     l=bpy.data.lights.new(g,'AREA'); l.shape='RECTANGLE'; l.size=sx; l.size_y=sy; l.energy=p; l.color=col
     o=bpy.data.objects.new(g,l); S.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=vis
     lights.setdefault(g,[]).append(o)
-W1=(1,.93,.84)
-area('core',(0,9.5,.5),(0,0,.1),1.7,1.7,34,(1,.80,.56))
-area('core',(0,8.2,-1.2),(0,11.4,.7),1.6,.4,150,(1,.86,.68))
+W1=(1,.975,.94)
+area('core',(0,9.8,3.4),(0,3,-.6),4.2,.5,150,W1)
+area('core',(0,8.4,-1.25),(0,11.5,.9),4.8,.4,420,W1)
 area('core',(0,3.6,4.6),(0,3.6,0),1.2,6,110,W1)
 area('core',(0,-1.5,3.6),(0,3,.3),2.2,.5,34,W1)
 area('cool',(-4.6,-2.6,2.2),(-1.2,3,.2),.5,4,260,(.66,.80,1))
-area('warm',(4.6,-2.6,2.2),(1.2,3,.2),.5,4,260,(1,.64,.32))
+area('warm',(4.6,-2.6,2.2),(1.2,3,.2),.5,4,260,(1,.76,.56))
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True
 bg=next(x for x in w.node_tree.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(0,0,0,1)
 c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); S.collection.objects.link(co); S.camera=co
