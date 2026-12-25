@@ -24,5 +24,5 @@ python scripts/hero/plates.py $W/stage public/hero
 ```bash
 python scripts/hero/segment.py $PWD/public/eddie-vo.jpg $W
 python scripts/hero/portrait.py $PWD/public/eddie-vo.jpg $W
-(cd $W && python $OLDPWD/scripts/hero/pack.py $OLDPWD/public/hero/portrait-v1.evs)
+(cd $W && python $OLDPWD/scripts/hero/pack.py $OLDPWD/public/hero/portrait-v2.evs)
 ```

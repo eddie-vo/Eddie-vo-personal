@@ -5,9 +5,12 @@ export type SplatCloud = {
   count: number
   /** Positions kept on the CPU for depth sorting */
   xyz: Float32Array
+  /** How far each splat follows the head: 1 on the head, 0 on the clothes */
+  turn: Float32Array
   position: THREE.DataTexture
   covA: THREE.DataTexture
   covB: THREE.DataTexture
+  /** gray, turn, unused, alpha */
   color: THREE.DataTexture
   dispose: () => void
 }
@@ -47,6 +50,7 @@ export async function loadSplats(url: string, signal: AbortSignal): Promise<Spla
   const height = Math.ceil(count / WIDTH)
   const texels = WIDTH * height * 4
   const xyz = new Float32Array(count * 3)
+  const turn = new Float32Array(count)
   const pos = new Float32Array(texels)
   const covA = new Float32Array(texels)
   const covB = new Float32Array(texels)
@@ -90,13 +94,7 @@ export async function loadSplats(url: string, signal: AbortSignal): Promise<Spla
     covB[o] = a * m10 * m20 + b * m11 * m21 + c * m12 * m22
     covB[o + 1] = a * m20 * m20 + b * m21 * m21 + c * m22 * m22
 
-    // The thinnest axis is the surface normal; keep it facing the viewer
-    const thin = c <= a && c <= b ? 2 : b <= a ? 1 : 0
-    const n = thin === 2 ? [m02, m12, m22] : thin === 1 ? [m01, m11, m21] : [m00, m10, m20]
-    const sign = n[2] < 0 ? -1 : 1
-    covB[o + 2] = n[0] * sign
-    covB[o + 3] = n[1] * sign
-
+    turn[i] = bytes[i + 7 * count] / 255
     for (let k = 0; k < 4; k++) rgba[o + k] = bytes[i + (6 + k) * count]
   }
 
@@ -112,6 +110,7 @@ export async function loadSplats(url: string, signal: AbortSignal): Promise<Spla
   return {
     count,
     xyz,
+    turn,
     position: textures[0],
     covA: textures[1],
     covB: textures[2],

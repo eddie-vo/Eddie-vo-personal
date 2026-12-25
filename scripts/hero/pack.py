@@ -1,5 +1,5 @@
 """splats.npz (pixel-space surface gaussians) -> public/hero/portrait.evs  (gzip, planar, 16 bytes per splat)
-layout: 'EVS1' u32 count f32 min[3] f32 max[3] f32 logScaleMin f32 logScaleMax | xu16 yu16 zu16 | s0 s1 s2 u8 | qx qy qz u8 (w>=0) | r g b a u8"""
+layout: 'EVS1' u32 count f32 min[3] f32 max[3] f32 logScaleMin f32 logScaleMax | xu16 yu16 zu16 | s0 s1 s2 u8 | qx qy qz u8 (w>=0) | gray turn 0 a u8 (turn: how far the splat follows the head)"""
 import numpy as np,gzip,struct,sys
 from scipy.spatial.transform import Rotation as Ro
 def write(path,p,s,q,rgba):
@@ -18,4 +18,4 @@ if __name__=='__main__':
     a1=np.stack([ux,uy,g],1)/st[:,None]; a2=np.stack([-uy,ux,0*ux],1); a3=np.cross(a1,a2)
     q=Ro.from_matrix(np.stack([a1,a2,a3],2)).as_quat()
     r=P['r']/512*k; s=np.stack([r*np.minimum(st,2.2),r,r*.12],1)
-    c=P['c']; write(sys.argv[1],p.astype('f4'),s,q,np.stack([c,c,c,P['a']],1))
+    c=P['c']; write(sys.argv[1],p.astype('f4'),s,q,np.stack([c,P['w'],0*c,P['a']],1))

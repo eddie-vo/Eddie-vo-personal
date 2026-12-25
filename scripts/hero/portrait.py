@@ -13,7 +13,9 @@ g=im**.45
 soft=cv2.GaussianBlur(b.astype('f4'),(0,0),2.0)
 al=cv2.ximgproc.guidedFilter(g,b.astype('f4'),7,2e-4) if hasattr(cv2,'ximgproc') else soft
 core=ni.binary_erosion(b,iterations=7,border_value=1); out=~ni.binary_dilation(b,iterations=5)
-al=np.clip((al-.25)/.6,0,1); al[core]=1; al[out]=0
+# a smooth contour, set slightly inside the figure so no backdrop pixels come along
+al[core]=1; al[out]=0; lv=cv2.GaussianBlur(.35*al+.65*b.astype('f4'),(0,0),3.2)
+al=np.clip((lv-.5)/.26,0,1); al=al*al*(3-2*al)
 np.save('alpha.npy',al)
 # depth, in pixels, + toward the camera
 lm=np.load('lm.npy')
@@ -21,13 +23,12 @@ hy=356   # jaw / neck line
 def inflate(mask,cap):
     d=ni.distance_transform_edt(np.pad(mask,((0,300),(0,0)),mode='edge'))[:N]
     d=np.minimum(d,cap)/cap
-    return cap*np.sqrt(np.clip(1-(1-d)**2,0,1))
+    return cap*(1-(1-d)**2)   # finite slope at the outline, so it turns cleanly
 b2=ni.binary_dilation(b,iterations=3)
 body=b2.copy(); body[:300]=False
-bz=cv2.GaussianBlur(inflate(b2,150).astype('f4')*.62,(0,0),9)
+bz=cv2.GaussianBlur(inflate(b2,150).astype('f4')*.62,(0,0),12)
 # arms sit slightly behind the chest
 chest=np.exp(-((xx-512)/190)**4); bz=bz*(.72+.28*chest)
-bz+= 9*(cv2.GaussianBlur(g,(0,0),1.6)-cv2.GaussianBlur(g,(0,0),9))/.1*chest*(yy>400)   # lapels, tie
 # head
 oval=cv2.convexHull(lm[:,:2].astype('f4')).squeeze()
 fm=np.zeros((N,N),'u1'); cv2.fillConvexPoly(fm,oval.astype('i4'),1); fm=fm.astype(bool)
@@ -35,9 +36,9 @@ z=LinearNDInterpolator(Delaunay(lm[:,:2]),-lm[:,2])(xx,yy)
 cx,cy=(lm[:,0].min()+lm[:,0].max())/2,232.
 ell=lambda rx,ry,rz:rz*np.sqrt(np.clip(1-((xx-cx)/rx)**2-((yy-cy)/ry)**2,0,1))
 hz=ell(104,166,112)-72
-w=ni.distance_transform_edt(fm); w=np.clip(w/16,0,1); z=np.where(fm,np.nan_to_num(z),0)
+w=ni.distance_transform_edt(fm); w=np.clip(w/40,0,1); w=w*w*(3-2*w); z=np.where(fm,np.nan_to_num(z),0)
 hz=(1-w)*hz+w*z
-hz=cv2.GaussianBlur(hz.astype('f4'),(0,0),1.6)
+hz=cv2.GaussianBlur(hz.astype('f4'),(0,0),3)
 jaw=np.zeros((N,N),bool); jaw[:hy+6]=b2[:hy+6]
 # head pixels: above the jaw contour of the face mesh, else anything above the collar near the head
 # jaw skin just outside the mesh belongs to the head, not the collar behind it
@@ -51,27 +52,31 @@ neckz=bz.copy(); zz=np.where(head,hz+HZ,bz)
 zz=np.where(head,zz,np.minimum(bz,9e9))
 print('depth range',zz[b].min(),zz[b].max(),'neck',bz[365,515],'chin',hz[345,515]+HZ)
 np.save('z.npy',zz)
-def splats(mask,zmap,img,alpha,step,x0=0):
+# how far each point turns with the head: 1 on the head, easing to 0 across the neck and collar so nothing tears
+nd=ni.distance_transform_edt(~head); neckw=np.clip(1-nd/85,0,1); neckw=neckw*neckw*(3-2*neckw)
+def splats(mask,zmap,img,alpha,step,turn):
     ys,xs=np.mgrid[step/2:N:step,step/2:N:step]; yi,xi=ys.astype(int),xs.astype(int); k=mask[yi,xi]&(alpha[yi,xi]>.04)
     ys,xs=ys[k]-.5,xs[k]-.5; sm=lambda a,s:cv2.GaussianBlur(a.astype('f4'),(0,0),s)
     s=lambda a:ni.map_coordinates(a,[ys,xs],order=1,mode='nearest')
     gx=ni.sobel(zmap,1)/8; gy=ni.sobel(zmap,0)/8
-    return dict(x=xs,y=ys,z=s(zmap),gx=np.clip(s(gx),-2.2,2.2),gy=np.clip(s(gy),-2.2,2.2),c=s(img),a=s(alpha),r=np.full(len(xs),step*.62))
+    return dict(x=xs,y=ys,z=s(zmap),gx=np.clip(s(gx),-2.2,2.2),gy=np.clip(s(gy),-2.2,2.2),c=s(img),a=s(alpha),w=turn[yi,xi][k].astype('f4'),r=np.full(len(xs),step*.62))
 # fine splats where the photo carries detail
 det=cv2.GaussianBlur(np.abs(cv2.Laplacian(im,cv2.CV_32F,ksize=3)),(0,0),4); skin=(im>.22)|head
 skin=ni.binary_dilation(skin,iterations=5); mid=det>np.quantile(det[b],.62)
 def tiles(k): # snap to 6px tiles so densities do not overlap
     t=k[:1020,:1020].reshape(170,6,170,6).any((1,3)); r=np.zeros((N,N),bool); r[:1020,:1020]=np.kron(t,np.ones((6,6),bool)); r[1020:]=r[1019]; return r
-h1=tiles(skin); h2=tiles(mid)&~h1; h3=~h1&~h2
+rim=ni.binary_dilation(b,iterations=5)&~ni.binary_erosion(b,iterations=9,border_value=1)
+h1=tiles(skin|rim); h2=tiles(mid)&~h1; h3=~h1&~h2
 # separate gradients for head and body, so the jaw edge is a true gap
 parts=[]
+turn=neckw
 for msk,zm in((head,hz+HZ),(~head,bz)):
-    for t,st in((h1,1.25),(h2,2),(h3,3)): parts.append(splats(msk&t,zm,im,al,st))
+    for t,st in((h1,1.25),(h2,2),(h3,3)): parts.append(splats(msk&t,zm,im,al,st,turn))
 # neck and collar continue behind the jaw
 back=head&ni.binary_dilation(b2&~head,iterations=70)&(yy>262)&(np.abs(xx-516)<74)&ni.binary_erosion(b2,iterations=10)
 fill=cv2.inpaint((im*255).astype('u1'),(head|(yy<352)).astype('u1'),5,cv2.INPAINT_TELEA).astype('f4')/255*.6
 fill=cv2.GaussianBlur(fill,(0,0),5); fz=np.minimum(bz,(hz+HZ)-26)
-parts.append(splats(back,fz,fill,np.ones_like(al),3)); nb=len(parts[-1]['x'])
+parts.append(splats(back,fz,fill,np.ones_like(al),3,turn)); nb=len(parts[-1]['x'])
 P={k:np.concatenate([p[k] for p in parts]).astype('f4') for k in parts[0]}; n=len(P['x']); print('splats',n,'backfill',nb)
 # fit colours so the gaussian-blurred front view matches the photo
 vis=np.arange(n)<n-nb; xs,ys=P['x'][vis],P['y'][vis]; tgt=P['c'][vis].copy(); c=tgt.copy(); r=P['r'][vis]

@@ -13,7 +13,7 @@ import { loadSplats, type SplatCloud } from "@/lib/hero-splats"
  * Sources and rebuild steps: scripts/hero/README.md
  */
 
-const PORTRAIT_URL = "/hero/portrait-v1.evs"
+const PORTRAIT_URL = "/hero/portrait-v2.evs"
 const PLATE_URLS = {
   uCore: "/hero/stage-core-v2.webp",
   uCool: "/hero/stage-cool-v2.webp",
@@ -30,6 +30,10 @@ const PLATE_OVERSCAN = 1.12
 const MAX_YAW = THREE.MathUtils.degToRad(19)
 const MAX_PITCH = THREE.MathUtils.degToRad(6)
 const HOVER_YAW = THREE.MathUtils.degToRad(9)
+
+/** The head turns about the neck, and follows the viewer almost completely */
+const NECK = [0.002, 0.26, -0.1]
+const HEAD_FOLLOW = 0.94
 
 const FORM_SECONDS = 3.1
 
@@ -58,6 +62,7 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
                mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
+  vec3 mute(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.3); }
   vec3 decode(sampler2D t, vec2 uv) { return pow(texture2D(t, uv).rgb, vec3(2.4)) * 3.0; }
 
   void main() {
@@ -74,8 +79,9 @@ const BACKDROP_FRAGMENT = /* glsl */ `
     uv = clamp(uv, 0.002, 0.998);
 
     vec3 core = decode(uCore, uv);
-    vec3 cool = decode(uCool, uv);
-    vec3 warm = decode(uWarm, uv);
+    // Only a trace of colour, so the hall stays monochrome like the portrait
+    vec3 cool = mute(decode(uCool, uv));
+    vec3 warm = mute(decode(uWarm, uv));
 
     vec3 light = core * uLevels.x + cool * uLevels.y + warm * uLevels.z;
 
@@ -85,8 +91,8 @@ const BACKDROP_FRAGMENT = /* glsl */ `
                * noise(h * 3.1 - vec2(uTime * 0.04, uTime * 0.02));
     float beam = exp(-2.2 * dot(h * vec2(0.8, 0.6), h * vec2(0.8, 0.6)));
     light += vec3(0.95, 0.97, 1.0) * haze * beam * 0.035 * uLevels.x;
-    light += vec3(0.62, 0.78, 1.0) * haze * smoothstep(0.2, -1.0, ndc.x) * 0.05 * uLevels.y;
-    light += vec3(1.0, 0.78, 0.60) * haze * smoothstep(-0.2, 1.0, ndc.x) * 0.05 * uLevels.z;
+    light += vec3(0.88, 0.93, 1.0) * haze * smoothstep(0.2, -1.0, ndc.x) * 0.05 * uLevels.y;
+    light += vec3(1.0, 0.94, 0.88) * haze * smoothstep(-0.2, 1.0, ndc.x) * 0.05 * uLevels.z;
 
     // Click: a ring of light runs outward along the architecture
     float front = length(h) - uPulseAge * 1.7;
@@ -107,16 +113,18 @@ const SPLAT_VERTEX = /* glsl */ `
 
   uniform sampler2D uPos;     // xyz, random
   uniform sampler2D uCovA;    // xx xy xz yy
-  uniform sampler2D uCovB;    // yz zz, normal.xy
+  uniform sampler2D uCovB;    // yz zz
   uniform sampler2D uColor;
   uniform mat4 modelViewMatrix, projectionMatrix;
   uniform vec2 uViewport;     // pixels
   uniform vec2 uFocal;        // pixels
   uniform float uForm, uScatter, uTime, uPulse, uPulseAge;
-  uniform vec2 uSide;         // cool, warm
+  uniform vec2 uHead;         // yaw and pitch that keep the face toward the viewer
 
   out vec2 vP;
   out vec4 vColor;
+
+  const vec3 NECK = vec3(${NECK.map((v) => v.toFixed(3)).join(", ")});
 
   float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 
@@ -128,6 +136,13 @@ const SPLAT_VERTEX = /* glsl */ `
     vec4 col = texelFetch(uColor, t, 0);
     vec3 p = pr.xyz;
     float rnd = pr.w, r2 = hash(rnd + 1.3), r3 = hash(rnd + 7.1);
+
+    // The body turns; the head stays with the viewer, easing through the neck
+    vec2 h = uHead * col.g;
+    float cy = cos(h.x), sy = sin(h.x), cx = cos(h.y), sx = sin(h.y);
+    mat3 H = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy)
+           * mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);
+    p = H * (p - NECK) + NECK;
 
     // Fade the cropped bottom of the photograph
     col.a *= smoothstep(-0.98, -0.72, p.y);
@@ -157,7 +172,7 @@ const SPLAT_VERTEX = /* glsl */ `
     if (v.z > -0.2 || col.a < 0.01) { gl_Position = vec4(0, 0, 2, 1); return; }
 
     mat3 cov = mat3(ca.x, ca.y, ca.z, ca.y, ca.w, cb.x, ca.z, cb.x, cb.y);
-    mat3 R = mat3(modelViewMatrix);
+    mat3 R = mat3(modelViewMatrix) * H;
     cov = R * cov * transpose(R);
     // Loose grains are small and round
     float g = mix(0.0016, 0.0034, r3 * r3);
@@ -176,12 +191,7 @@ const SPLAT_VERTEX = /* glsl */ `
     vP = position.xy;
     gl_Position = clip + vec4(off * 2.0 / uViewport * clip.w, 0.0, 0.0);
 
-    // Side light from whichever portal is active, on the suit's edges only. The face stays as photographed.
-    vec2 n = cb.zw;
-    float rimC = pow(clamp(-n.x, 0.0, 1.0), 2.2), rimW = pow(clamp(n.x, 0.0, 1.0), 2.2);
-    vec3 c = col.rgb;
-    float cloth = 1.0 - smoothstep(0.12, 0.34, col.r);
-    c += cloth * (c * 1.0 + 0.045) * (rimC * uSide.x * vec3(0.62, 0.80, 1.0) + rimW * uSide.y * vec3(1.0, 0.78, 0.60));
+    vec3 c = vec3(col.r);
     c += (c + 0.05) * wave * vec3(0.95, 0.97, 1.0);
 
     vec3 ember = mix(vec3(0.52, 0.55, 0.60), vec3(1.0, 0.98, 0.95), r3) * (0.55 + 0.45 * sin(uTime * 3.0 + rnd * 40.0));
@@ -203,34 +213,6 @@ const SPLAT_FRAGMENT = /* glsl */ `
     if (d > 9.0) discard;
     float a = vColor.a * exp(-0.5 * d);
     outColor = vec4(vColor.rgb * a, a);
-  }
-`
-
-const EMBER_VERTEX = /* glsl */ `
-  attribute vec4 aSeed;
-  uniform float uTime, uDpr;
-  varying float vA;
-  varying float vHot;
-  void main() {
-    vec3 p = position;
-    float life = fract(aSeed.x + uTime * (0.012 + 0.02 * aSeed.y));
-    p.y += life * 3.4 - 1.7;
-    p.x += sin(uTime * 0.3 + aSeed.z * 20.0) * 0.12;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    vHot = step(0.7, aSeed.w);
-    vA = smoothstep(0.0, 0.2, life) * smoothstep(1.0, 0.7, life) * (0.55 + 0.45 * sin(uTime * 1.6 + aSeed.z * 40.0));
-    gl_PointSize = (1.4 + 5.0 * aSeed.w * aSeed.w) * uDpr * 4.0 / -mv.z;
-  }
-`
-
-const EMBER_FRAGMENT = /* glsl */ `
-  varying float vA;
-  varying float vHot;
-  void main() {
-    float c = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
-    vec3 col = mix(vec3(0.85, 0.85, 0.88), vec3(1.0, 0.96, 0.90), vHot);
-    gl_FragColor = vec4(col * c * c * vA * mix(0.22, 0.7, vHot), 1.0);
   }
 `
 
@@ -377,7 +359,7 @@ function runStage(
     uTime: { value: 0 },
     uPulse: { value: 0 },
     uPulseAge: { value: 0 },
-    uSide: { value: new THREE.Vector2() },
+    uHead: { value: new THREE.Vector2() },
   }
   const splatMaterial = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
@@ -396,34 +378,8 @@ function runStage(
   portrait.frustumCulled = false
   portrait.renderOrder = 1
 
-  // --- Embers -----------------------------------------------------------
-  const EMBERS = 110
-  const emberPositions = new Float32Array(EMBERS * 3)
-  const emberSeeds = new Float32Array(EMBERS * 4)
-  for (let i = 0; i < EMBERS; i++) {
-    emberPositions[i * 3] = (Math.random() - 0.5) * 5
-    emberPositions[i * 3 + 2] = -2.2 + Math.random() * 4
-    for (let k = 0; k < 4; k++) emberSeeds[i * 4 + k] = Math.random()
-  }
-  const emberGeometry = new THREE.BufferGeometry()
-  emberGeometry.setAttribute("position", new THREE.BufferAttribute(emberPositions, 3))
-  emberGeometry.setAttribute("aSeed", new THREE.BufferAttribute(emberSeeds, 4))
-  const emberUniforms = { uTime: { value: 0 }, uDpr: { value: 1 } }
-  const emberMaterial = new THREE.ShaderMaterial({
-    vertexShader: EMBER_VERTEX,
-    fragmentShader: EMBER_FRAGMENT,
-    uniforms: emberUniforms,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  const embers = new THREE.Points(emberGeometry, emberMaterial)
-  embers.frustumCulled = false
-  embers.renderOrder = 2
-
   const scene = new THREE.Scene()
-  scene.add(backdrop, portrait, embers)
+  scene.add(backdrop, portrait)
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60)
 
   // --- Layout -----------------------------------------------------------
@@ -452,7 +408,6 @@ function runStage(
     backdropUniforms.uPlateShift.value.set(0, THREE.MathUtils.lerp(0.02, -0.06, tall))
     backdropUniforms.uAspect.value = aspect
     splatUniforms.uViewport.value.set(w * dpr, h * dpr)
-    emberUniforms.uDpr.value = dpr
   }
   const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(host)
@@ -462,26 +417,41 @@ function runStage(
   const BUCKETS = 4096
   const counts = new Uint32Array(BUCKETS + 1)
   const keys = new Uint16Array(cloud.count)
+  const sortDepths = new Float32Array(cloud.count)
+  const head = new THREE.Vector2()
   const sortedFrom = new THREE.Vector3()
   const viewDir = new THREE.Vector3()
   const sortSplats = () => {
     camera.getWorldDirection(viewDir)
     if (sortedFrom.dot(viewDir) > 0.99995) return
     sortedFrom.copy(viewDir)
-    const { xyz, count } = cloud
+    const { xyz, turn, count } = cloud
+    // Seen from the head, the viewer sits almost straight ahead
+    const hx = viewDir.x * (1 - HEAD_FOLLOW)
+    const hy = viewDir.y * (1 - HEAD_FOLLOW)
+    const hz = -Math.sqrt(1 - hx * hx - hy * hy)
+    const headShift =
+      (viewDir.x - hx) * NECK[0] + (viewDir.y - hy) * NECK[1] + (viewDir.z - hz) * NECK[2]
     let lo = Infinity
     let hi = -Infinity
-    const depth = (i: number) =>
-      xyz[i * 3] * viewDir.x + xyz[i * 3 + 1] * viewDir.y + xyz[i * 3 + 2] * viewDir.z
+    const depths = sortDepths
     for (let i = 0; i < count; i++) {
-      const d = depth(i)
+      const x = xyz[i * 3]
+      const y = xyz[i * 3 + 1]
+      const z = xyz[i * 3 + 2]
+      const body = x * viewDir.x + y * viewDir.y + z * viewDir.z
+      const w = turn[i]
+      depths[i] = w > 0 ? body + (x * hx + y * hy + z * hz + headShift - body) * w : body
+    }
+    for (let i = 0; i < count; i++) {
+      const d = depths[i]
       if (d < lo) lo = d
       if (d > hi) hi = d
     }
     const scale = (BUCKETS - 1) / Math.max(hi - lo, 1e-6)
     counts.fill(0)
     for (let i = 0; i < count; i++) {
-      const key = ((hi - depth(i)) * scale) | 0
+      const key = ((hi - depths[i]) * scale) | 0
       keys[i] = key
       counts[key + 1]++
     }
@@ -598,6 +568,7 @@ function runStage(
     camera.projectionMatrix.elements[9] = -lift / half
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
+    head.set(yaw * HEAD_FOLLOW, -pitch * HEAD_FOLLOW)
     sortSplats()
 
     const { x: vw, y: vh } = splatUniforms.uViewport.value
@@ -613,7 +584,7 @@ function runStage(
     backdropUniforms.uLevels.value.set(
       lightsUp * flicker * (0.85 - 0.3 * Math.max(cool, warm)) * (1 - 0.6 * scatter),
       lightsUp * (0.3 + 0.75 * cool - 0.22 * warm),
-      lightsUp * (0.22 + 1.0 * warm - 0.16 * cool),
+      lightsUp * (0.3 + 0.9 * warm - 0.22 * cool),
     )
     backdropUniforms.uParallax.value.set(yaw * 0.16, pitch * 0.16)
     backdropUniforms.uTime.value = now
@@ -624,8 +595,7 @@ function runStage(
     splatUniforms.uScatter.value = scatter
     splatUniforms.uPulse.value = pulse
     splatUniforms.uPulseAge.value = pulseAge
-    splatUniforms.uSide.value.set(0.12 + 0.88 * cool, 0.12 + 0.88 * warm)
-    emberUniforms.uTime.value = now
+    splatUniforms.uHead.value.copy(head)
 
     renderer.render(scene, camera)
   }
@@ -674,7 +644,5 @@ function runStage(
     backdropMaterial.dispose()
     splatGeometry.dispose()
     splatMaterial.dispose()
-    emberGeometry.dispose()
-    emberMaterial.dispose()
   }
 }
