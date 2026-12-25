@@ -7,6 +7,8 @@ export type HeroFocusSide = "none" | "company" | "person"
 
 type EddieVoThreeSceneProps = {
   focusSide: HeroFocusSide
+  /** The hero stage hides this canvas until the page scrolls, so drawing can pause */
+  heroCovers?: boolean
 }
 
 const STAGE_VERTEX_SHADER = /* glsl */ `
@@ -169,14 +171,19 @@ const PARTICLE_FRAGMENT_SHADER = /* glsl */ `
   }
 `
 
-export function EddieVoThreeScene({ focusSide }: EddieVoThreeSceneProps) {
+export function EddieVoThreeScene({ focusSide, heroCovers = false }: EddieVoThreeSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const focusSideRef = useRef<HeroFocusSide>(focusSide)
+  const heroCoversRef = useRef(heroCovers)
   const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
     focusSideRef.current = focusSide
   }, [focusSide])
+
+  useEffect(() => {
+    heroCoversRef.current = heroCovers
+  }, [heroCovers])
 
   useEffect(() => {
     const container = containerRef.current
@@ -384,6 +391,8 @@ export function EddieVoThreeScene({ focusSide }: EddieVoThreeSceneProps) {
 
     const animate = () => {
       if (disposed) return
+      raf = requestAnimationFrame(animate)
+      if (heroCoversRef.current && window.scrollY < 4) return
       const dt = Math.min(clock.getDelta(), 0.05)
       const elapsed = clock.elapsedTime
 
@@ -486,8 +495,6 @@ export function EddieVoThreeScene({ focusSide }: EddieVoThreeSceneProps) {
       renderer.render(bgScene, bgCamera)
       renderer.clearDepth()
       renderer.render(scene, camera)
-
-      raf = requestAnimationFrame(animate)
     }
 
     const startLoop = () => {

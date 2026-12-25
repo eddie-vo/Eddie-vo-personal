@@ -54,6 +54,17 @@ html {
   }
 }
 
+@keyframes hero-still {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Waits long enough for the 3D stage to load first on a fast connection */
+.hero-still {
+  animation: hero-still 0.9s ease-out 1.4s backwards;
+}
+
 .animate-scroll-line {
   animation: scroll-pulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -70,6 +81,9 @@ html {
   .animate-scroll-line {
     animation: none;
     opacity: 0.55;
+  }
+  .hero-still {
+    animation: none;
   }
   .editorial-enter {
     opacity: 1;
