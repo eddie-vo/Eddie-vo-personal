@@ -42,6 +42,7 @@ const SMOKE_FRAGMENT = /* glsl */ `
   uniform vec2 uShift;        // parallax against the portrait
   uniform vec2 uPointer;      // screen space, x scaled by aspect
   uniform float uStir;        // how fast the pointer is moving, 0 to 1
+  uniform float uHover;       // 1 while the pointer is over the hero
   uniform float uTime, uAspect, uLevel, uPulse, uPulseAge;
   uniform vec2 uSide;         // extra light on the left and right
   uniform float uVeil;        // 1 while the portrait is forming or dissolving
@@ -95,8 +96,12 @@ const SMOKE_FRAGMENT = /* glsl */ `
     float behind = exp(-dot(h * vec2(0.62, 0.55), h * vec2(0.62, 0.55)));
     float light = (far * 0.62 + close * 0.5) * (0.22 + 0.78 * height) * (0.30 + 0.95 * behind);
 
-    light *= 1.0 + 0.8 * uSide.x * smoothstep(0.1, -1.1, vUv.x * 2.0 - 1.0)
-                 + 0.8 * uSide.y * smoothstep(-0.1, 1.1, vUv.x * 2.0 - 1.0);
+    // Almost black at rest. The pointer, or the portal in focus, brings the smoke up around it
+    float glow = exp(-dot(toPointer, toPointer) * 1.7);
+    float side = vUv.x * 2.0 - 1.0;
+    light *= 0.2 + uHover * (0.1 + 1.6 * glow)
+                 + 0.5 * uSide.x * smoothstep(0.1, -1.1, side)
+                 + 0.5 * uSide.y * smoothstep(-0.1, 1.1, side);
     float front = length(h) - uPulseAge * 1.5;
     light *= 1.0 + 1.6 * uPulse * exp(-front * front * 14.0);
 
@@ -339,6 +344,7 @@ function runStage(
     uShift: { value: new THREE.Vector2() },
     uPointer: { value: new THREE.Vector2() },
     uStir: { value: 0 },
+    uHover: { value: 0 },
     uTime: { value: 0 },
     uAspect: { value: 1 },
     uLevel: { value: 0 },
@@ -531,9 +537,16 @@ function runStage(
   let dragYaw = 0
   let pulseAt = -10
   let stir = 0
+  const glowAt = new THREE.Vector2()
   let now = 0
   const stage = host.closest("section") ?? host
 
+  const placeGlow = (e: PointerEvent, rect: DOMRect) => {
+    glowAt.set(
+      ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
+      1 - ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2,
+    )
+  }
   const onPointerMove = (e: PointerEvent) => {
     const rect = stage.getBoundingClientRect()
     if (dragging) {
@@ -543,19 +556,18 @@ function runStage(
         MAX_YAW,
       )
     }
+    placeGlow(e, rect)
     if (e.pointerType === "mouse") {
       pointerActive = true
       stir = Math.min(1, stir + Math.hypot(e.movementX, e.movementY) / 500)
-      pointer.set(
-        ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
-        1 - ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2,
-      )
+      pointer.copy(glowAt)
     }
   }
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 || (e.target as Element).closest?.("a, button")) return
     dragging = true
     dragStartX = e.clientX
+    placeGlow(e, stage.getBoundingClientRect())
     dragStartYaw = dragYaw
     pulseAt = now
   }
@@ -644,8 +656,15 @@ function runStage(
     const pulse = pulseAge < 2.4 ? Math.exp(-pulseAge * 1.7) : 0
     stir = ease(stir, 0, 0.9, dt)
     const smokePointer = smokeUniforms.uPointer.value
-    smokePointer.x = ease(smokePointer.x, pointer.x * camera.aspect, 2.5, dt)
-    smokePointer.y = ease(smokePointer.y, pointer.y, 2.5, dt)
+    // A touch lights the smoke for as long as the finger is down
+    const hovering = pointerActive || dragging
+    const hover = smokeUniforms.uHover.value
+    const chase = hover < 0.02 ? 1000 : 4
+    if (hovering) {
+      smokePointer.x = ease(smokePointer.x, glowAt.x * camera.aspect, chase, dt)
+      smokePointer.y = ease(smokePointer.y, glowAt.y, chase, dt)
+    }
+    smokeUniforms.uHover.value = ease(hover, hovering ? 1 : 0, hovering ? 2.4 : 1.3, dt)
     smokeUniforms.uStir.value = ease(smokeUniforms.uStir.value, stir, 2.5, dt)
     smokeUniforms.uShift.value.set(yaw * 0.9, pitch * 0.9)
     smokeUniforms.uTime.value = now
