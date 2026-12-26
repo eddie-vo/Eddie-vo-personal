@@ -6,7 +6,7 @@ The official personal website of **Eddie Vo**, founder of [Eddie Vo, Company](ht
 
 - **Framework**: Next.js 16 (App Router, static export via `output: 'export'`)
 - **UI & Styling**: React 19, TypeScript 5.7, Tailwind CSS v4 (`Cormorant Garamond` + `Inter`)
-- **Interactive 3D**: Three.js (`components/eddie-vo-three-scene.tsx`) — volumetric noir light, click shockwave, orbital rings, and champagne embers
+- **Interactive 3D**: Three.js (`components/hero-stage.tsx` for the hero, `components/eddie-vo-three-scene.tsx` behind the rest) — volumetric noir light, click shockwave, orbital rings, and champagne embers
 - **Content**: JSON + Markdown articles rendered via `react-markdown` (`components/article-markdown.tsx`)
 - **Package Manager**: `pnpm`
 - **Hosting**: Cloudflare Pages (auto-deploys on push to `main`, static security headers in `public/_headers`)
@@ -14,7 +14,7 @@ The official personal website of **Eddie Vo**, founder of [Eddie Vo, Company](ht
 ## Routes & Structure
 
 - `/` (`app/page.tsx`, `components/eddie-vo-hero.tsx`) — Alternating Obsidian Black (`#080809`) and Warm Editorial White (`#f6f4ef`) sections:
-  - **Hero** — Single-gust intro video (`public/eddie-vo-hero.mp4`) cross-fading seamlessly at `1.85s` into the feathered static portrait (`public/eddie-vo.jpg`), flanked by split portals to `Eddie Vo, Company` and `About Eddie`
+  - **Hero** — Gaussian-splat portrait with drifting smoke and rising red sparks (`components/hero-stage.tsx`, assets in `public/hero/`, rebuild steps in `scripts/hero/README.md`). The still `public/eddie-vo.jpg` shows first, and stays for reduced motion or no WebGL. Flanked by split portals to `Eddie Vo, Company` and `About Eddie`
   - **01 · Dualities** — Agency (`eddievo.co`) vs. Founder (`/about`)
   - **02 · Journal** — Automatically pulls live posts from `lib/posts.ts` (full-width showcase for 1 post, featured + recent stack for 2+ posts)
   - **03 · YouTube** — Video stage & episode selector

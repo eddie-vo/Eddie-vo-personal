@@ -14,6 +14,8 @@ import {
   EddieVoThreeScene,
   type HeroFocusSide,
 } from "@/components/eddie-vo-three-scene"
+import { Autograph } from "@/components/autograph"
+import { HeroStage } from "@/components/hero-stage"
 import { type JournalPost, formatJournalDate } from "@/lib/journal"
 
 const PRINCIPLES = [
@@ -91,63 +93,37 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
   )
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
-  const [reducedMotion, setReducedMotion] = useState(false)
-  const [videoEnded, setVideoEnded] = useState(false)
-  const [videoUnmounted, setVideoUnmounted] = useState(false)
+  const [stageAllowed, setStageAllowed] = useState(false)
+  const [stageReady, setStageReady] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const [signatureInView, setSignatureInView] = useState(true)
 
   // Direct DOM refs for 60fps scroll & pointer effects without React re-renders
   const heroStageRef = useRef<HTMLElement>(null)
   const heroMediaRef = useRef<HTMLDivElement>(null)
-  const portraitWrapRef = useRef<HTMLDivElement>(null)
-  const portraitLightRef = useRef<HTMLDivElement>(null)
+  const signatureRef = useRef<HTMLDivElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const hasStartedVideoRef = useRef(false)
 
   const featuredPost = posts[0]
   const secondaryPosts = posts.slice(1, 4)
 
+  // The 3D stage only mounts for visitors who have not asked for reduced motion
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const syncPlayback = () => {
-      const reduced = motionQuery.matches
-      setReducedMotion(reduced)
-      const video = videoRef.current
-      if (!video) return
-
-      if (reduced) {
-        video.pause()
-        setVideoEnded(true)
-        return
-      }
-
-      if (hasStartedVideoRef.current || video.ended) return
-      hasStartedVideoRef.current = true
-
-      // Safari/iOS requires muted + playsinline before play()
-      video.defaultMuted = true
-      video.muted = true
-      video.playsInline = true
-      if (video.paused) {
-        video.play().catch(() => {
-          // Autoplay blocked (e.g. iOS Low Power Mode) — seamlessly reveal static portrait
-          setVideoEnded(true)
-        })
-      }
+    const sync = () => {
+      setStageAllowed(!motionQuery.matches)
+      if (motionQuery.matches) setStageReady(false)
     }
-
-    syncPlayback()
-    motionQuery.addEventListener("change", syncPlayback)
-    return () => motionQuery.removeEventListener("change", syncPlayback)
+    sync()
+    motionQuery.addEventListener("change", sync)
+    return () => motionQuery.removeEventListener("change", sync)
   }, [])
 
-  // Unmount video element after its 900ms cross-fade completes to free hardware decoder
-  useEffect(() => {
-    if (!videoEnded) return
-    const timer = window.setTimeout(() => setVideoUnmounted(true), 1000)
-    return () => window.clearTimeout(timer)
-  }, [videoEnded])
+  const handleStageReady = useCallback(() => setStageReady(true), [])
+  const handleStageLost = useCallback(() => {
+    setStageReady(false)
+    setStageAllowed(false)
+  }, [])
 
   // Live editorial local time
   useEffect(() => {
@@ -210,6 +186,18 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
     }
   }, [])
 
+  // The signature carries its own seal, so the one in the header waits until it has scrolled away
+  useEffect(() => {
+    const signature = signatureRef.current
+    if (!signature) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setSignatureInView(entry.isIntersecting),
+      { rootMargin: "-64px 0px 0px 0px" },
+    )
+    observer.observe(signature)
+    return () => observer.disconnect()
+  }, [])
+
   // Scroll-reveal observer for below-the-fold sections
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>("[data-reveal]")
@@ -231,36 +219,6 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
     return () => observer.disconnect()
   }, [])
 
-  const handleHeroPointerMove = useCallback(
-    (e: ReactMouseEvent<HTMLElement>) => {
-      const stage = heroStageRef.current
-      if (!stage) return
-      const rect = stage.getBoundingClientRect()
-      const px = (e.clientX - rect.left) / Math.max(rect.width, 1)
-      const py = (e.clientY - rect.top) / Math.max(rect.height, 1)
-
-      if (portraitLightRef.current) {
-        portraitLightRef.current.style.background = `radial-gradient(540px circle at ${(
-          px * 100
-        ).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(244, 224, 190, 0.17), transparent 65%)`
-      }
-      if (portraitWrapRef.current) {
-        const dx = (px - 0.5) * -12
-        const dy = (py - 0.5) * -8
-        portraitWrapRef.current.style.transform = `translate3d(${dx.toFixed(
-          1,
-        )}px, ${dy.toFixed(1)}px, 0) scale(1.015)`
-      }
-    },
-    [],
-  )
-
-  const handleHeroPointerLeave = useCallback(() => {
-    if (portraitWrapRef.current) {
-      portraitWrapRef.current.style.transform = "translate3d(0px, 0px, 0) scale(1)"
-    }
-  }, [])
-
   const handleCopyEmail = useCallback(async () => {
     try {
       await navigator.clipboard.writeText("hello@eddievo.com")
@@ -274,7 +232,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
   return (
     <div className="relative min-h-svh w-full overflow-x-hidden bg-background text-foreground">
       {/* Custom Three.js volumetric noir light, click shockwave, orbital rings & champagne embers */}
-      <EddieVoThreeScene focusSide={focusSide} />
+      <EddieVoThreeScene focusSide={focusSide} heroCovers={stageReady} />
 
       {/* Precision magnetic reticle cursor on desktop pointers */}
       <MagneticReticle />
@@ -287,7 +245,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             : "border-b border-transparent bg-transparent"
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
+        <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
           <span className="hidden text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/75 sm:inline-block">
             Est. MCMLXXXVIII
           </span>
@@ -296,16 +254,12 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             id="nav-signature-home"
             href="/"
             data-magnetic
-            className="relative h-8 w-40 transition-opacity duration-500 hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne sm:mx-auto md:h-10 md:w-48"
+            className={`relative h-9 w-9 shrink-0 transition-[opacity,visibility] duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 lg:absolute lg:left-1/2 lg:-translate-x-1/2 ${
+              signatureInView ? "invisible opacity-0" : "opacity-100 hover:opacity-85"
+            }`}
           >
-            <Image
-              src="/eddie-vo-signature.png"
-              alt="Eddie Vo"
-              fill
-              priority
-              sizes="192px"
-              className="object-contain drop-shadow-[0_2px_20px_rgba(0,0,0,0.7)]"
-            />
+            {/* The seal reads 武, the character for the surname Võ */}
+            <Image src="/vo-seal.svg" alt="Eddie Vo, home" fill priority unoptimized />
           </Link>
 
           <nav
@@ -374,26 +328,25 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
            ========================================================= */}
         <section
           ref={heroStageRef}
-          onMouseMove={handleHeroPointerMove}
-          onMouseLeave={handleHeroPointerLeave}
           aria-labelledby="hero-heading"
-          className="relative flex min-h-svh w-full flex-col justify-between overflow-hidden pt-20 md:pt-24"
+          className="relative flex min-h-svh w-full touch-pan-y select-none flex-col justify-between overflow-hidden pt-20 md:pt-24"
         >
           <h1 id="hero-heading" className="sr-only">
             Eddie Vo — Founder of Eddie Vo, Company and Builder
           </h1>
 
-          {/* Scroll-linked depth wrapper around single-gust video → pixel-matched feathered portrait */}
+          {/* Still portrait first; the 3D stage takes over once it is loaded and drawing */}
           <div
             ref={heroMediaRef}
             className="pointer-events-none absolute inset-0 z-[1] will-change-transform"
           >
             <div
-              ref={portraitWrapRef}
-              className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden transition-transform duration-500 ease-out will-change-transform"
+              className={`absolute inset-0 flex items-center justify-center overflow-hidden transition-opacity duration-500 ${
+                stageReady ? "opacity-0" : "opacity-100"
+              }`}
             >
               <div
-                className="relative aspect-square h-full min-h-[56.25vw] shrink-0"
+                className="hero-still relative aspect-square h-full min-h-[56.25vw] shrink-0"
                 style={{
                   maskImage:
                     "linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%)",
@@ -410,54 +363,38 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   className="object-cover object-center opacity-95"
                 />
               </div>
-
-              {!reducedMotion && !videoUnmounted && (
-                <video
-                  ref={videoRef}
-                  poster="/eddie-vo.jpg"
-                  autoPlay
-                  muted
-                  playsInline
-                  preload="auto"
-                  aria-hidden="true"
-                  onTimeUpdate={(e) => {
-                    const v = e.currentTarget
-                    if (v.currentTime >= 1.85) {
-                      setVideoEnded(true)
-                    }
-                  }}
-                  onEnded={() => setVideoEnded(true)}
-                  className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[900ms] ease-in-out ${
-                    videoEnded ? "opacity-0" : "opacity-95"
-                  }`}
-                >
-                  <source src="/eddie-vo-hero.mp4" type="video/mp4" />
-                </video>
-              )}
             </div>
+
+            {stageAllowed && (
+              <div
+                className={`absolute inset-0 transition-opacity duration-500 ${
+                  stageReady ? "opacity-100" : "opacity-0"
+                }`}
+              >
+                <HeroStage
+                  focusSide={focusSide}
+                  onReady={handleStageReady}
+                  onLost={handleStageLost}
+                />
+              </div>
+            )}
           </div>
 
           <div
-            ref={portraitLightRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[2] mix-blend-soft-light transition-opacity duration-500"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-40 bg-gradient-to-b from-background/75 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[3] [background:radial-gradient(120%_95%_at_50%_44%,transparent_45%,rgba(7,7,8,0.7)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[52%] bg-gradient-to-t sm:h-48 from-background via-background/70 sm:via-background/35 to-transparent"
           />
 
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-background/80 via-transparent to-background"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[3] [background:radial-gradient(110%_85%_at_50%_46%,transparent_30%,rgba(7,7,8,0.8)_100%)]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-48 bg-gradient-to-t from-background via-background/85 to-transparent"
-          />
-
-          <div
-            className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
+            className="editorial-enter relative z-10 mx-auto hidden w-full max-w-7xl items-center sm:flex justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
             style={{ animationDelay: "120ms" }}
           >
             <span>Founder &middot; Builder</span>
@@ -466,7 +403,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             </span>
           </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end px-6 pb-12 sm:items-center sm:pb-0 md:px-12">
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-end px-6 pb-8 sm:items-center sm:pb-0 md:px-12">
             <div className="flex w-full flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center sm:gap-8">
               <MagneticWrapper
                 className={`editorial-enter transition-opacity duration-500 ${
@@ -580,9 +517,16 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
           </div>
 
           <div
-            className="editorial-enter relative z-10 flex flex-col items-center pb-7"
+            className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between px-6 pb-7 sm:justify-center md:px-12"
             style={{ animationDelay: "520ms" }}
           >
+            {/* Sized from the screen's height, as the portrait is, so it stays on the same part of the suit */}
+            <div
+              ref={signatureRef}
+              className="pointer-events-none w-36 -rotate-6 sm:absolute sm:bottom-[max(14svh,6.75rem)] sm:left-[calc(50%-31.5svh)] sm:w-[27svh]"
+            >
+              <Autograph className="block w-full" />
+            </div>
             <a
               id="hero-scroll-cue"
               href="#worlds"
