@@ -379,7 +379,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[52%] bg-gradient-to-t sm:h-48 from-background via-background/70 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[52%] bg-gradient-to-t sm:h-48 from-background via-background/70 sm:via-background/35 to-transparent"
           />
 
           <div

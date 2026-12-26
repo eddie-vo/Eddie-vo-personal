@@ -6,7 +6,8 @@ import type { HeroFocusSide } from "@/components/eddie-vo-three-scene"
 import { loadSplats, type SplatCloud } from "@/lib/hero-splats"
 
 /**
- * The 3D hero: a Gaussian-splat portrait in the dark, with smoke drifting behind it.
+ * The 3D hero: a Gaussian-splat portrait in the dark, with smoke drifting behind it
+ * and red sparks rising from below.
  * How the portrait is built: scripts/hero/README.md
  */
 
@@ -28,6 +29,11 @@ const NECK = [0.002, 0.26, -0.1]
 const HEAD_FOLLOW = 0.94
 
 const FORM_SECONDS = 3.6
+
+/** Sparks rising from the bottom, in the red of the seal in the logo */
+const SPARK_RED = "#e80012"
+const SPARKS_BEHIND = 130
+const SPARKS_IN_FRONT = 22
 
 const SCREEN_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -96,10 +102,10 @@ const SMOKE_FRAGMENT = /* glsl */ `
     float behind = exp(-dot(h * vec2(0.62, 0.55), h * vec2(0.62, 0.55)));
     float light = (far * 0.62 + close * 0.5) * (0.22 + 0.78 * height) * (0.30 + 0.95 * behind);
 
-    // Almost black at rest. The pointer, or the portal in focus, brings the smoke up around it
+    // Faint at rest. The pointer, or the portal in focus, brings the smoke up around it
     float glow = exp(-dot(toPointer, toPointer) * 1.7);
     float side = vUv.x * 2.0 - 1.0;
-    light *= 0.2 + uHover * (0.1 + 1.6 * glow)
+    light *= 1.0 + 0.35 * smoothstep(1.2, 0.5, uAspect) + uHover * 1.2 * glow
                  + 0.5 * uSide.x * smoothstep(0.1, -1.1, side)
                  + 0.5 * uSide.y * smoothstep(-0.1, 1.1, side);
     float front = length(h) - uPulseAge * 1.5;
@@ -175,6 +181,59 @@ const VEIL_FRAGMENT = /* glsl */ `
              + vec3(0.96, 0.98, 1.0) * cloud.a * body * curl * 0.15;
 
     gl_FragColor = vec4(figure.rgb + air * (1.0 - figure.a), figure.a + (1.0 - figure.a) * cloud.a * body * 0.6 * (1.0 - smoothstep(0.1, 0.6, uDissolve)));
+  }
+`
+
+/** Each spark's whole path follows from its seed and the time, so nothing is updated per frame */
+const SPARK_VERTEX = /* glsl */ `
+  attribute vec4 aSeed;
+  uniform float uTime, uAspect, uLevel;
+  uniform float uFront;       // 1 for the few sparks nearer than the portrait
+  uniform vec2 uShift;
+  varying vec2 vP;
+  varying float vGlow;
+
+  vec2 path(float age, float x, float reach) {
+    float sway = sin(age * 5.0 + aSeed.y * 40.0) * 0.045 + sin(age * 11.0 + aSeed.z * 60.0) * 0.016;
+    return vec2(x + (aSeed.w - 0.5) * 0.35 * age + sway * (0.3 + age), -1.06 + reach * (age * 0.75 + age * age * 0.25));
+  }
+
+  void main() {
+    float life = mix(5.0, 11.0, aSeed.y) * mix(1.0, 0.7, uFront);
+    float turn = uTime / life + aSeed.z;
+    float age = fract(turn);
+    // A new starting point every time around
+    float x = (fract(aSeed.x + floor(turn) * 0.618034) * 2.0 - 1.0) * uAspect * 1.05;
+    // Most die low; a few climb most of the way
+    float reach = mix(0.6, 2.0, aSeed.w * aSeed.w) * mix(1.0, 0.45, uFront);
+    // On tall screens the page's cards cover the bottom, so sparks climb past them
+    reach *= mix(1.0, 1.6, smoothstep(1.0, 0.5, uAspect));
+
+    vec2 at = path(age, x, reach);
+    vec2 along = normalize(path(age + 0.01, x, reach) - at);
+    float size = mix(0.0034, 0.0078, aSeed.x * aSeed.x) * mix(1.0, 1.5, uFront) * (1.0 - 0.45 * age);
+    float halo = 4.0;
+    vec2 off = along * position.y * size * halo * 1.5 + vec2(along.y, -along.x) * position.x * size * halo;
+    at += uShift * mix(0.25, -0.3, uFront);
+
+    float flicker = 0.72 + 0.28 * sin(uTime * (5.0 + 6.0 * aSeed.y) + aSeed.z * 50.0);
+    vGlow = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.6, 1.0, age)) * flicker * uLevel;
+    vP = position.xy * halo;
+    gl_Position = vec4((at.x + off.x) / uAspect, at.y + off.y, 0.0, 1.0);
+  }
+`
+
+const SPARK_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform vec3 uRed;
+  varying vec2 vP;
+  varying float vGlow;
+  void main() {
+    float d = length(vP);
+    float core = 1.0 - smoothstep(0.55, 1.15, d);
+    float halo = pow(max(1.0 - d / 4.0, 0.0), 2.2) * 0.45;
+    float a = max(core, halo) * vGlow;
+    gl_FragColor = vec4(uRed * a, a);
   }
 `
 
@@ -444,8 +503,48 @@ function runStage(
   const veil = new THREE.Mesh(screenGeometry, veilMaterial)
   veil.frustumCulled = false
 
+  // --- Sparks -----------------------------------------------------------
+  const sparkShared = {
+    uTime: backdropUniforms.uTime,
+    uAspect: smokeUniforms.uAspect,
+    uLevel: smokeUniforms.uLevel,
+    uShift: smokeUniforms.uShift,
+    // Written to the screen as is, so the seal's own values
+    uRed: { value: new THREE.Color().setStyle(SPARK_RED, THREE.LinearSRGBColorSpace) },
+  }
+  const makeSparks = (count: number, front: number) => {
+    const geometry = new THREE.InstancedBufferGeometry()
+    geometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
+    )
+    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    const seeds = Float32Array.from({ length: count * 4 }, () => Math.random())
+    geometry.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 4))
+    geometry.instanceCount = count
+    const material = new THREE.ShaderMaterial({
+      vertexShader: SPARK_VERTEX,
+      fragmentShader: SPARK_FRAGMENT,
+      uniforms: { ...sparkShared, uFront: { value: front } },
+      side: THREE.DoubleSide,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    })
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.frustumCulled = false
+    return mesh
+  }
+  const sparksBehind = makeSparks(SPARKS_BEHIND, 0)
+  const sparksInFront = makeSparks(SPARKS_IN_FRONT, 1)
+
   const backdropScene = new THREE.Scene()
-  backdropScene.add(backdrop)
+  backdropScene.add(backdrop, sparksBehind)
+  const frontScene = new THREE.Scene()
+  frontScene.add(sparksInFront)
   const portraitScene = new THREE.Scene()
   portraitScene.add(portrait)
   const veilScene = new THREE.Scene()
@@ -464,6 +563,11 @@ function runStage(
     renderer.setPixelRatio(dpr)
     renderer.setSize(w, h, false)
     camera.aspect = aspect
+
+    // Narrow screens get fewer sparks, to keep the same spacing
+    const share = THREE.MathUtils.clamp(aspect / 1.6, 0.5, 1)
+    sparksBehind.geometry.instanceCount = Math.round(SPARKS_BEHIND * share)
+    sparksInFront.geometry.instanceCount = Math.round(SPARKS_IN_FRONT * share)
 
     // Tall screens step back so the shoulders fit, and lift the figure above the portal cards
     const tall = THREE.MathUtils.clamp((0.95 - aspect) / 0.45, 0, 1)
@@ -693,6 +797,7 @@ function runStage(
     renderer.render(backdropScene, camera)
     if (veiled) renderer.render(veilScene, camera)
     else renderer.render(portraitScene, camera)
+    renderer.render(frontScene, camera)
   }
 
   const sync = () => {
@@ -740,6 +845,10 @@ function runStage(
     cloud.dispose()
     screenGeometry.dispose()
     backdropMaterial.dispose()
+    for (const sparks of [sparksBehind, sparksInFront]) {
+      sparks.geometry.dispose()
+      sparks.material.dispose()
+    }
     splatGeometry.dispose()
     splatMaterial.dispose()
   }
