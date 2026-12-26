@@ -6,25 +6,17 @@ import type { HeroFocusSide } from "@/components/eddie-vo-three-scene"
 import { loadSplats, type SplatCloud } from "@/lib/hero-splats"
 
 /**
- * The 3D hero: a Gaussian-splat portrait standing in a stage lit and rendered in Blender.
- *
- * The stage was rendered once per light rig (core, cool, warm). The rigs are summed in the
- * shader, so moving light between the two portals is real light transport, not a tint.
- * Sources and rebuild steps: scripts/hero/README.md
+ * The 3D hero: a Gaussian-splat portrait in the dark, with smoke drifting behind it.
+ * How the portrait is built: scripts/hero/README.md
  */
 
 const PORTRAIT_URL = "/hero/portrait-v2.evs"
-const PLATE_URLS = {
-  uCore: "/hero/stage-core-v2.webp",
-  uCool: "/hero/stage-cool-v2.webp",
-  uWarm: "/hero/stage-warm-v2.webp",
-  uDepth: "/hero/stage-depth-v2.webp",
-}
 
-/** Must match scripts/hero/stage.py */
+/** Must match D in scripts/hero/pack.py */
 const CAMERA_DISTANCE = 5.2
-const PLATE_ASPECT = 2.3
-const PLATE_OVERSCAN = 1.12
+
+/** Smoke is soft, so it is drawn at a fraction of the screen's resolution */
+const SMOKE_SCALE = 0.36
 
 /** How far the splat holds up before the missing sides show */
 const MAX_YAW = THREE.MathUtils.degToRad(19)
@@ -37,7 +29,7 @@ const HEAD_FOLLOW = 0.94
 
 const FORM_SECONDS = 3.1
 
-const BACKDROP_VERTEX = /* glsl */ `
+const SCREEN_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -45,62 +37,83 @@ const BACKDROP_VERTEX = /* glsl */ `
   }
 `
 
-const BACKDROP_FRAGMENT = /* glsl */ `
+const SMOKE_FRAGMENT = /* glsl */ `
   precision highp float;
-  uniform sampler2D uCore, uCool, uWarm, uDepth;
-  const float STAGE_EXPOSURE = 0.42; // overall brightness of the hall
-  uniform vec2 uPlateScale;   // screen NDC to plate NDC
-  uniform vec2 uPlateShift;
-  uniform vec2 uParallax;
-  uniform vec3 uLevels;       // core, cool, warm
-  uniform float uTime, uPulse, uPulseAge, uAspect;
+  uniform vec2 uShift;        // parallax against the portrait
+  uniform vec2 uPointer;      // screen space, x scaled by aspect
+  uniform float uStir;        // how fast the pointer is moving, 0 to 1
+  uniform float uTime, uAspect, uLevel, uPulse, uPulseAge;
+  uniform vec2 uSide;         // extra light on the left and right
   varying vec2 vUv;
 
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float hash(vec2 p) {
+    vec3 q = fract(vec3(p.xyx) * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
   float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
                mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
-  vec3 mute(vec3 c) { return mix(vec3(dot(c, vec3(0.3, 0.55, 0.15))), c, 0.3); }
-  vec3 decode(sampler2D t, vec2 uv) { return pow(texture2D(t, uv).rgb, vec3(2.4)) * 3.0; }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 5; i++) {
+      v += a * noise(p);
+      p = mat2(0.8, 0.6, -0.6, 0.8) * p * 2.03 + 17.7;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // Rising, folding smoke: noise bent twice by slower noise
+  float smoke(vec2 p, float t) {
+    p.y -= t * 0.9;
+    vec2 q = vec2(fbm(p + vec2(0.0, -t * 0.5)), fbm(p + vec2(5.2, 1.3 + t * 0.4)));
+    vec2 k = vec2(fbm(p + 2.6 * q + vec2(1.7, 9.2 - t * 0.6)), fbm(p + 2.6 * q + vec2(8.3 + t * 0.5, 2.8)));
+    float d = fbm(p + 2.4 * k);
+    float body = smoothstep(0.34, 0.82, d);
+    float wisp = smoothstep(0.50, 0.78, k.x) * smoothstep(0.30, 0.62, d);
+    return body * 0.75 + wisp * 0.55;
+  }
 
   void main() {
-    vec2 ndc = vUv * 2.0 - 1.0;
-    vec2 base = (ndc * uPlateScale + uPlateShift) * 0.5 + 0.5;
+    vec2 h = (vUv * 2.0 - 1.0) * vec2(uAspect, 1.0);
 
-    // Depth parallax about the portrait: the far wall shifts most, the slabs least
-    vec2 uv = base;
-    float near = 0.0;
-    for (int i = 0; i < 5; i++) {
-      near = texture2D(uDepth, uv).r;
-      uv = base - uParallax * (1.0 - near);
-    }
-    uv = clamp(uv, 0.002, 0.998);
+    // The pointer stirs the smoke around it
+    vec2 toPointer = h - uPointer;
+    float near = exp(-dot(toPointer, toPointer) * 3.5) * uStir;
+    vec2 p = h + vec2(-toPointer.y, toPointer.x) * near * 0.55;
 
-    vec3 core = decode(uCore, uv);
-    // Only a trace of colour, so the hall stays monochrome like the portrait
-    vec3 cool = mute(decode(uCool, uv));
-    vec3 warm = mute(decode(uWarm, uv));
+    float far = smoke((p - uShift) * vec2(0.75, 0.62), uTime * 0.045);
+    float close = smoke((p - uShift * 0.45) * vec2(1.15, 0.85) + 31.0, uTime * 0.075);
 
-    vec3 light = core * uLevels.x + cool * uLevels.y + warm * uLevels.z;
+    // Thickest low and around the shoulders, thinning into black above and at the edges
+    float height = smoothstep(1.15, -0.55, h.y);
+    float behind = exp(-dot(h * vec2(0.62, 0.55), h * vec2(0.62, 0.55)));
+    float light = (far * 0.62 + close * 0.5) * (0.22 + 0.78 * height) * (0.30 + 0.95 * behind);
 
-    // Haze drifting through the beams
-    vec2 h = vec2(ndc.x * uAspect, ndc.y);
-    float haze = noise(h * 1.6 + vec2(uTime * 0.05, -uTime * 0.03))
-               * noise(h * 3.1 - vec2(uTime * 0.04, uTime * 0.02));
-    float beam = exp(-2.2 * dot(h * vec2(0.8, 0.6), h * vec2(0.8, 0.6)));
-    light += vec3(0.95, 0.97, 1.0) * haze * beam * 0.035 * uLevels.x;
-    light += vec3(0.88, 0.93, 1.0) * haze * smoothstep(0.2, -1.0, ndc.x) * 0.05 * uLevels.y;
-    light += vec3(1.0, 0.94, 0.88) * haze * smoothstep(-0.2, 1.0, ndc.x) * 0.05 * uLevels.z;
+    light *= 1.0 + 0.8 * uSide.x * smoothstep(0.1, -1.1, vUv.x * 2.0 - 1.0)
+                 + 0.8 * uSide.y * smoothstep(-0.1, 1.1, vUv.x * 2.0 - 1.0);
+    float front = length(h) - uPulseAge * 1.5;
+    light *= 1.0 + 1.6 * uPulse * exp(-front * front * 14.0);
 
-    // Click: a ring of light runs outward along the architecture
-    float front = length(h) - uPulseAge * 1.7;
-    light *= 1.0 + 2.4 * uPulse * exp(-front * front * 26.0);
+    // Stored brighter than shown, to keep dark gradients smooth in 8 bits
+    gl_FragColor = vec4(vec3(clamp(light * uLevel, 0.0, 1.0)), 1.0);
+  }
+`
 
-    vec3 col = pow(1.0 - exp(-light * STAGE_EXPOSURE), vec3(1.0 / 1.75));
-    col += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.014;
+const BACKDROP_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uSmoke;
+  uniform float uTime;
+  varying vec2 vUv;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    float s = texture2D(uSmoke, vUv).r;
+    vec3 col = vec3(0.016, 0.016, 0.018) + vec3(0.96, 0.98, 1.0) * s * 0.27;
+    col += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.012;
     gl_FragColor = vec4(max(col, 0.0), 1.0);
   }
 `
@@ -148,7 +161,7 @@ const SPLAT_VERTEX = /* glsl */ `
     // Fade the cropped bottom of the photograph
     col.a *= smoothstep(-0.98, -0.72, p.y);
 
-    // Entrance: light streams in from both sides of the hall and settles into the portrait
+    // Entrance: light streams in from both sides and settles into the portrait
     float start = 0.42 * rnd + 0.18 * (0.5 - 0.5 * p.y);
     float f = clamp((uForm - start * 0.62) / 0.55, 0.0, 1.0);
     f = 1.0 - pow(1.0 - f, 3.0);
@@ -255,24 +268,13 @@ export function HeroStage({ focusSide, onReady, onLost }: HeroStageProps) {
       return
     }
 
-    const loader = new THREE.TextureLoader()
-    Promise.all([
-      loadSplats(PORTRAIT_URL, abort.signal),
-      ...Object.values(PLATE_URLS).map((url) => loader.loadAsync(url)),
-    ])
-      .then(([cloud, ...plates]) => {
+    loadSplats(PORTRAIT_URL, abort.signal)
+      .then((cloud) => {
         if (abort.signal.aborted) {
-          for (const plate of plates as THREE.Texture[]) plate.dispose()
+          cloud.dispose()
           return
         }
-        dispose = runStage(
-          host,
-          renderer,
-          cloud as SplatCloud,
-          plates as THREE.Texture[],
-          focusRef,
-          () => callbacks.current.onLost(),
-        )
+        dispose = runStage(host, renderer, cloud, focusRef, () => callbacks.current.onLost())
         callbacks.current.onReady()
       })
       .catch(() => {
@@ -295,7 +297,6 @@ function runStage(
   host: HTMLDivElement,
   renderer: THREE.WebGLRenderer,
   cloud: SplatCloud,
-  plates: THREE.Texture[],
   focusRef: { current: HeroFocusSide },
   onLost: () => void,
 ) {
@@ -304,34 +305,41 @@ function runStage(
   host.appendChild(canvas)
   renderer.autoClear = false
 
-  // --- Backdrop ---------------------------------------------------------
-  const backdropUniforms = {
-    uCore: { value: plates[0] },
-    uCool: { value: plates[1] },
-    uWarm: { value: plates[2] },
-    uDepth: { value: plates[3] },
-    uPlateScale: { value: new THREE.Vector2(1, 1) },
-    uPlateShift: { value: new THREE.Vector2() },
-    uParallax: { value: new THREE.Vector2() },
-    uLevels: { value: new THREE.Vector3() },
+  // --- Smoke ------------------------------------------------------------
+  const smokeTarget = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false })
+  const smokeUniforms = {
+    uShift: { value: new THREE.Vector2() },
+    uPointer: { value: new THREE.Vector2() },
+    uStir: { value: 0 },
     uTime: { value: 0 },
+    uAspect: { value: 1 },
+    uLevel: { value: 0 },
     uPulse: { value: 0 },
     uPulseAge: { value: 0 },
-    uAspect: { value: 1 },
+    uSide: { value: new THREE.Vector2() },
   }
-  for (const plate of plates) {
-    plate.generateMipmaps = false
-    plate.minFilter = THREE.LinearFilter
-  }
-  const backdropGeometry = new THREE.PlaneGeometry(2, 2)
+  const screenGeometry = new THREE.PlaneGeometry(2, 2)
+  const smokeMaterial = new THREE.ShaderMaterial({
+    vertexShader: SCREEN_VERTEX,
+    fragmentShader: SMOKE_FRAGMENT,
+    uniforms: smokeUniforms,
+    depthTest: false,
+    depthWrite: false,
+  })
+  const smoke = new THREE.Mesh(screenGeometry, smokeMaterial)
+  smoke.frustumCulled = false
+  const smokeScene = new THREE.Scene()
+  smokeScene.add(smoke)
+
+  const backdropUniforms = { uSmoke: { value: smokeTarget.texture }, uTime: { value: 0 } }
   const backdropMaterial = new THREE.ShaderMaterial({
-    vertexShader: BACKDROP_VERTEX,
+    vertexShader: SCREEN_VERTEX,
     fragmentShader: BACKDROP_FRAGMENT,
     uniforms: backdropUniforms,
     depthTest: false,
     depthWrite: false,
   })
-  const backdrop = new THREE.Mesh(backdropGeometry, backdropMaterial)
+  const backdrop = new THREE.Mesh(screenGeometry, backdropMaterial)
   backdrop.frustumCulled = false
   backdrop.renderOrder = 0
 
@@ -401,13 +409,8 @@ function runStage(
     halfHeight = THREE.MathUtils.lerp(1.08, 1.34, tall)
     lift = THREE.MathUtils.lerp(-0.06, 0.2, tall)
 
-    const plateHalf = Math.min(1.04, (PLATE_OVERSCAN * PLATE_ASPECT * 0.93) / aspect)
-    backdropUniforms.uPlateScale.value.set(
-      (plateHalf * aspect) / (PLATE_OVERSCAN * PLATE_ASPECT),
-      plateHalf / PLATE_OVERSCAN,
-    )
-    backdropUniforms.uPlateShift.value.set(0, THREE.MathUtils.lerp(0.02, -0.06, tall))
-    backdropUniforms.uAspect.value = aspect
+    smokeTarget.setSize(Math.ceil(w * SMOKE_SCALE), Math.ceil(h * SMOKE_SCALE))
+    smokeUniforms.uAspect.value = aspect
     splatUniforms.uViewport.value.set(w * dpr, h * dpr)
   }
   const resizeObserver = new ResizeObserver(resize)
@@ -470,6 +473,7 @@ function runStage(
   let dragStartYaw = 0
   let dragYaw = 0
   let pulseAt = -10
+  let stir = 0
   let now = 0
   const stage = host.closest("section") ?? host
 
@@ -484,6 +488,7 @@ function runStage(
     }
     if (e.pointerType === "mouse") {
       pointerActive = true
+      stir = Math.min(1, stir + Math.hypot(e.movementX, e.movementY) / 500)
       pointer.set(
         ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
         1 - ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2,
@@ -514,8 +519,8 @@ function runStage(
     current + (goal - current) * (1 - Math.exp(-dt * rate))
   let yaw = 0
   let pitch = 0
-  let cool = 0
-  let warm = 0
+  let left = 0
+  let right = 0
   let form = 0
   let scatter = 0
   let raf = 0
@@ -544,13 +549,13 @@ function runStage(
 
     form = Math.min(1, form + dt / FORM_SECONDS)
     const focus = focusRef.current
-    cool = ease(cool, focus === "company" ? 1 : 0, 4, dt)
-    warm = ease(warm, focus === "person" ? 1 : 0, 4, dt)
+    left = ease(left, focus === "company" ? 1 : 0, 4, dt)
+    right = ease(right, focus === "person" ? 1 : 0, 4, dt)
     scatter = ease(scatter, THREE.MathUtils.smoothstep(window.scrollY / window.innerHeight, 0.12, 0.85), 9, dt)
 
     if (!dragging) dragYaw = ease(dragYaw, 0, 1.1, dt)
     const idle = Math.sin(now * 0.45) * 0.055
-    const goalYaw = (pointerActive ? pointer.x * HOVER_YAW : idle) + dragYaw + (warm - cool) * 0.06
+    const goalYaw = (pointerActive ? pointer.x * HOVER_YAW : idle) + dragYaw + (right - left) * 0.06
     const goalPitch = pointerActive ? pointer.y * MAX_PITCH * 0.6 : Math.sin(now * 0.31) * 0.014
     yaw = ease(yaw, THREE.MathUtils.clamp(goalYaw, -MAX_YAW, MAX_YAW), dragging ? 12 : 3.2, dt)
     pitch = ease(pitch, THREE.MathUtils.clamp(goalPitch, -MAX_PITCH, MAX_PITCH), 3.2, dt)
@@ -580,17 +585,18 @@ function runStage(
 
     const pulseAge = now - pulseAt
     const pulse = pulseAge < 2.4 ? Math.exp(-pulseAge * 1.7) : 0
-    const lightsUp = THREE.MathUtils.smoothstep(form, 0, 0.55)
-    const flicker = 1 + 0.035 * Math.sin(now * 0.8)
-    backdropUniforms.uLevels.value.set(
-      lightsUp * flicker * (0.85 - 0.3 * Math.max(cool, warm)) * (1 - 0.6 * scatter),
-      lightsUp * (0.3 + 0.75 * cool - 0.22 * warm),
-      lightsUp * (0.3 + 0.9 * warm - 0.22 * cool),
-    )
-    backdropUniforms.uParallax.value.set(yaw * 0.16, pitch * 0.16)
+    stir = ease(stir, 0, 0.9, dt)
+    const smokePointer = smokeUniforms.uPointer.value
+    smokePointer.x = ease(smokePointer.x, pointer.x * camera.aspect, 2.5, dt)
+    smokePointer.y = ease(smokePointer.y, pointer.y, 2.5, dt)
+    smokeUniforms.uStir.value = ease(smokeUniforms.uStir.value, stir, 2.5, dt)
+    smokeUniforms.uShift.value.set(yaw * 0.9, pitch * 0.9)
+    smokeUniforms.uTime.value = now
+    smokeUniforms.uLevel.value = THREE.MathUtils.smoothstep(form, 0, 0.6)
+    smokeUniforms.uSide.value.set(left, right)
+    smokeUniforms.uPulse.value = pulse
+    smokeUniforms.uPulseAge.value = pulseAge
     backdropUniforms.uTime.value = now
-    backdropUniforms.uPulse.value = pulse
-    backdropUniforms.uPulseAge.value = pulseAge
     splatUniforms.uTime.value = now
     splatUniforms.uForm.value = form
     splatUniforms.uScatter.value = scatter
@@ -598,6 +604,9 @@ function runStage(
     splatUniforms.uPulseAge.value = pulseAge
     splatUniforms.uHead.value.copy(head)
 
+    renderer.setRenderTarget(smokeTarget)
+    renderer.render(smokeScene, camera)
+    renderer.setRenderTarget(null)
     renderer.render(scene, camera)
   }
 
@@ -639,9 +648,10 @@ function runStage(
     stage.removeEventListener("pointerleave", onPointerLeave)
     window.removeEventListener("pointerup", endDrag)
     window.removeEventListener("pointercancel", endDrag)
-    for (const plate of plates) plate.dispose()
+    smokeTarget.dispose()
+    smokeMaterial.dispose()
     cloud.dispose()
-    backdropGeometry.dispose()
+    screenGeometry.dispose()
     backdropMaterial.dispose()
     splatGeometry.dispose()
     splatMaterial.dispose()
