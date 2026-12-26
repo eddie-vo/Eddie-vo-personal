@@ -504,7 +504,8 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between px-6 pb-7 sm:justify-center md:px-12"
             style={{ animationDelay: "520ms" }}
           >
-            <Autograph className="pointer-events-none w-40 -rotate-6 sm:absolute sm:bottom-9 sm:left-5 sm:w-56 md:left-11 lg:w-72" />
+            {/* Sized from the screen's height, as the portrait is, so it stays on the same part of the suit */}
+            <Autograph className="pointer-events-none w-36 -rotate-6 sm:absolute sm:bottom-[max(14svh,6.75rem)] sm:left-[calc(50%-31.5svh)] sm:w-[27svh]" />
             <a
               id="hero-scroll-cue"
               href="#worlds"

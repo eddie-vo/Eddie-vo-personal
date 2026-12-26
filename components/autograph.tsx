@@ -1,5 +1,5 @@
 /**
- * The signature, writing itself in once. Wide mask strokes follow the pen through each letter, and a
+ * The signature, writing itself in once and then stamped with the 武 seal. Wide mask strokes follow the pen through each letter, and a
  * full cover ends the animation, so the finished signature is always the untouched artwork.
  */
 const STROKES = [
@@ -16,7 +16,7 @@ const STROKES = [
 
 export function Autograph({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 768 255" role="img" aria-label="Eddie Vo, signed" className={className}>
+    <svg viewBox="0 0 768 255" role="img" aria-label="Eddie Vo, signed" className={`overflow-visible ${className}`}>
       <mask id="autograph-ink" maskUnits="userSpaceOnUse" x="0" y="0" width="768" height="255">
         {STROKES.map((stroke) => (
           <path
@@ -33,6 +33,9 @@ export function Autograph({ className = "" }: { className?: string }) {
         <rect width="768" height="255" fill="#fff" className="autograph-done" />
       </mask>
       <image href="/eddie-vo-autograph.png" width="768" height="255" mask="url(#autograph-ink)" />
+      <g transform="rotate(4 712 222)">
+        <image href="/vo-seal.svg" x="658" y="168" width="108" height="108" className="autograph-seal" />
+      </g>
     </svg>
   )
 }
