@@ -112,7 +112,7 @@ const BACKDROP_FRAGMENT = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() {
     float s = texture2D(uSmoke, vUv).r;
-    vec3 col = vec3(0.016, 0.016, 0.018) + vec3(0.96, 0.98, 1.0) * s * 0.27;
+    vec3 col = vec3(0.012, 0.012, 0.014) + vec3(0.96, 0.98, 1.0) * pow(s, 1.25) * 0.17;
     col += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * 0.012;
     gl_FragColor = vec4(max(col, 0.0), 1.0);
   }
