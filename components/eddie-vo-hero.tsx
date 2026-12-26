@@ -14,6 +14,7 @@ import {
   EddieVoThreeScene,
   type HeroFocusSide,
 } from "@/components/eddie-vo-three-scene"
+import { Autograph } from "@/components/autograph"
 import { HeroStage } from "@/components/hero-stage"
 import { type JournalPost, formatJournalDate } from "@/lib/journal"
 
@@ -230,7 +231,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             : "border-b border-transparent bg-transparent"
         }`}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
+        <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
           <span className="hidden text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/75 sm:inline-block">
             Est. MCMLXXXVIII
           </span>
@@ -239,16 +240,10 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             id="nav-signature-home"
             href="/"
             data-magnetic
-            className="relative h-8 w-40 transition-opacity duration-500 hover:opacity-80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne sm:mx-auto md:h-10 md:w-48"
+            className="relative h-9 w-9 shrink-0 transition-opacity duration-500 hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
           >
-            <Image
-              src="/eddie-vo-signature.png"
-              alt="Eddie Vo"
-              fill
-              priority
-              sizes="192px"
-              className="object-contain drop-shadow-[0_2px_20px_rgba(0,0,0,0.7)]"
-            />
+            {/* The seal reads 武, the character for the surname Võ */}
+            <Image src="/vo-seal.svg" alt="Eddie Vo, home" fill priority unoptimized />
           </Link>
 
           <nav
@@ -506,9 +501,10 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
           </div>
 
           <div
-            className="editorial-enter relative z-10 flex flex-col items-center pb-7"
+            className="editorial-enter relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between px-6 pb-7 sm:justify-center md:px-12"
             style={{ animationDelay: "520ms" }}
           >
+            <Autograph className="pointer-events-none w-40 -rotate-6 sm:absolute sm:bottom-9 sm:left-5 sm:w-56 md:left-11 lg:w-72" />
             <a
               id="hero-scroll-cue"
               href="#worlds"

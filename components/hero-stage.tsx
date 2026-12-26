@@ -32,8 +32,10 @@ const FORM_SECONDS = 3.6
 
 /** Sparks rising from the bottom, in the red of the seal in the logo */
 const SPARK_RED = "#e80012"
-const SPARKS_BEHIND = 130
-const SPARKS_IN_FRONT = 22
+const SPARKS_BEHIND = 260
+const SPARKS_IN_FRONT = 36
+const SPARK_BURSTS = 11
+const SPARK_SEGMENTS = 8
 
 const SCREEN_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -184,42 +186,76 @@ const VEIL_FRAGMENT = /* glsl */ `
   }
 `
 
-/** Each spark's whole path follows from its seed and the time, so nothing is updated per frame */
+/**
+ * Sparks are thrown up in bursts, slow in the air, waver and burn out. Each one is a ribbon along its
+ * own recent path, and that path follows from its seed and the time, so nothing is updated per frame.
+ */
 const SPARK_VERTEX = /* glsl */ `
   attribute vec4 aSeed;
-  uniform float uTime, uAspect, uLevel;
+  attribute float aGroup;
+  uniform float uTime, uAspect, uLevel, uHover;
   uniform float uFront;       // 1 for the few sparks nearer than the portrait
-  uniform vec2 uShift;
-  varying vec2 vP;
-  varying float vGlow;
+  uniform vec2 uShift, uPointer;
+  varying vec2 vP;            // across the ribbon, and head to tail
+  varying float vGlow, vHeat;
 
-  vec2 path(float age, float x, float reach) {
-    float sway = sin(age * 5.0 + aSeed.y * 40.0) * 0.045 + sin(age * 11.0 + aSeed.z * 60.0) * 0.016;
-    return vec2(x + (aSeed.w - 0.5) * 0.35 * age + sway * (0.3 + age), -1.06 + reach * (age * 0.75 + age * age * 0.25));
+  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+  float gLoose;               // 1 for embers that float instead of shooting
+  float gReach, gAngle, gX;
+
+  vec2 path(float t) {
+    float drag = mix(1.9, 0.55, gLoose);
+    float gone = (1.0 - exp(-drag * t));
+    vec2 p = vec2(gX + sin(gAngle) * gReach * gone, -1.05 + cos(gAngle) * gReach * gone);
+    // Heavy ones start to fall as they slow; embers ride the warm air
+    p.y += t * t * mix(-0.05, 0.012, gLoose);
+    // Air currents take over once the first push is spent
+    float w = min(t * 0.9, 1.4);
+    p.x += w * (0.050 * sin(t * 3.1 + aSeed.y * 40.0) + 0.022 * sin(t * 7.3 + aSeed.z * 60.0));
+    p.y += w * 0.018 * sin(t * 5.7 + aSeed.x * 50.0);
+    // The pointer pushes them aside
+    vec2 away = p - uPointer;
+    p += away / (length(away) + 0.05) * exp(-dot(away, away) * 9.0) * 0.2 * uHover;
+    return p;
   }
 
   void main() {
-    float life = mix(5.0, 11.0, aSeed.y) * mix(1.0, 0.7, uFront);
-    float turn = uTime / life + aSeed.z;
-    float age = fract(turn);
-    // A new starting point every time around
-    float x = (fract(aSeed.x + floor(turn) * 0.618034) * 2.0 - 1.0) * uAspect * 1.05;
-    // Most die low; a few climb most of the way
-    float reach = mix(0.6, 2.0, aSeed.w * aSeed.w) * mix(1.0, 0.45, uFront);
-    // On tall screens the page's cards cover the bottom, so sparks climb past them
-    reach *= mix(1.0, 1.6, smoothstep(1.0, 0.5, uAspect));
+    // Every group is one burst after another, unevenly spaced and never from the same place
+    float period = 2.7 + 1.9 * hash(aGroup + 3.0);
+    float beat = uTime / period + hash(aGroup + 9.0);
+    float burst = floor(beat);
+    float roll = hash(burst * 1.7 + aGroup * 13.0);
+    float spread = hash(aSeed.x * 91.0 + burst);
+    gLoose = step(0.72, aSeed.y);
+    float t = fract(beat) * period - 0.7 * roll - 0.35 * aSeed.z * aSeed.z - gLoose * 0.3 * aSeed.x;
+    float life = mix(mix(0.7, 1.9, aSeed.w), 2.0 + 0.3 * aSeed.w, gLoose) * mix(1.0, 0.8, uFront);
 
-    vec2 at = path(age, x, reach);
-    vec2 along = normalize(path(age + 0.01, x, reach) - at);
-    float size = mix(0.0034, 0.0078, aSeed.x * aSeed.x) * mix(1.0, 1.5, uFront) * (1.0 - 0.45 * age);
-    float halo = 4.0;
-    vec2 off = along * position.y * size * halo * 1.5 + vec2(along.y, -along.x) * position.x * size * halo;
-    at += uShift * mix(0.25, -0.3, uFront);
+    gX = (hash(burst + aGroup * 7.0) * 2.0 - 1.0) * uAspect * 0.98
+       + (aSeed.z - 0.5) * mix(0.10, 0.7, gLoose);
+    gAngle = (spread - 0.5) * mix(1.0, 0.7, gLoose) + (roll - 0.5) * 0.35;
+    gReach = mix(0.35, 1.55, aSeed.w * spread + 0.25 * roll) * mix(1.0, 0.5, uFront)
+           * mix(1.0, 1.5, smoothstep(1.0, 0.5, uAspect)); // past the cards on tall screens
 
-    float flicker = 0.72 + 0.28 * sin(uTime * (5.0 + 6.0 * aSeed.y) + aSeed.z * 50.0);
-    vGlow = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.6, 1.0, age)) * flicker * uLevel;
-    vP = position.xy * halo;
-    gl_Position = vec4((at.x + off.x) / uAspect, at.y + off.y, 0.0, 1.0);
+    float age = t / life;
+    if (age <= 0.0 || age >= 1.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+
+    float trail = mix(0.085, 0.13, aSeed.x);
+    float at = max(t - position.y * trail, 0.0);
+    vec2 p = path(at);
+    vec2 along = path(at + 0.012) - p;
+    along /= max(length(along), 1e-5);
+    float size = mix(0.0115, 0.0200, aSeed.x * aSeed.x) * mix(1.0, 1.35, uFront) * (1.0 - 0.5 * age);
+    // A little past both ends, so slow sparks stay round instead of vanishing
+    p += along * size * 0.55 * (1.0 - 2.0 * position.y);
+    p += vec2(along.y, -along.x) * position.x * size;
+    p += uShift * mix(0.25, -0.3, uFront);
+
+    float flicker = 0.62 + 0.38 * sin(uTime * (17.0 + 16.0 * aSeed.w) + aSeed.z * 50.0) * smoothstep(0.15, 0.6, age);
+    vGlow = smoothstep(0.0, 0.03, age) * (1.0 - smoothstep(0.55, 1.0, age)) * (flicker + 0.38) * uLevel;
+    vHeat = exp(-t * 1.3) * (1.0 - 0.5 * gLoose);
+    vP = position.xy;
+    gl_Position = vec4(p.x / uAspect, p.y, 0.0, 1.0);
   }
 `
 
@@ -227,13 +263,19 @@ const SPARK_FRAGMENT = /* glsl */ `
   precision highp float;
   uniform vec3 uRed;
   varying vec2 vP;
-  varying float vGlow;
+  varying float vGlow, vHeat;
   void main() {
-    float d = length(vP);
-    float core = 1.0 - smoothstep(0.55, 1.15, d);
-    float halo = pow(max(1.0 - d / 4.0, 0.0), 2.2) * 0.45;
-    float a = max(core, halo) * vGlow;
-    gl_FragColor = vec4(uRed * a, a);
+    float s = abs(vP.x);
+    float tail = 1.0 - vP.y;
+    float ends = smoothstep(0.0, 0.10, vP.y) * tail;
+    // The core narrows toward the tail
+    float width = s / (0.12 + 0.14 * tail);
+    float core = exp(-width * width);
+    float halo = pow(max(1.0 - s, 0.0), 2.2) * 0.55 * tail;
+    float a = clamp(max(core, halo) * ends * vGlow * 1.25, 0.0, 1.0);
+    // White-hot at the tip when new, cooling to the red of the seal
+    vec3 col = mix(uRed, vec3(1.0, 0.84, 0.74), core * core * smoothstep(0.25, 1.0, tail) * vHeat);
+    gl_FragColor = vec4(col * a, a);
   }
 `
 
@@ -509,18 +551,25 @@ function runStage(
     uAspect: smokeUniforms.uAspect,
     uLevel: smokeUniforms.uLevel,
     uShift: smokeUniforms.uShift,
+    uPointer: smokeUniforms.uPointer,
+    uHover: smokeUniforms.uHover,
     // Written to the screen as is, so the seal's own values
     uRed: { value: new THREE.Color().setStyle(SPARK_RED, THREE.LinearSRGBColorSpace) },
   }
   const makeSparks = (count: number, front: number) => {
     const geometry = new THREE.InstancedBufferGeometry()
-    geometry.setAttribute(
-      "position",
-      new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3),
-    )
-    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    const ribbon: number[] = []
+    const index: number[] = []
+    for (let i = 0; i <= SPARK_SEGMENTS; i++) {
+      ribbon.push(-1, i / SPARK_SEGMENTS, 0, 1, i / SPARK_SEGMENTS, 0)
+      if (i > 0) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1)
+    }
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(ribbon, 3))
+    geometry.setIndex(index)
     const seeds = Float32Array.from({ length: count * 4 }, () => Math.random())
+    const groups = Float32Array.from({ length: count }, (_, i) => (i % SPARK_BURSTS) + front * 0.5)
     geometry.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 4))
+    geometry.setAttribute("aGroup", new THREE.InstancedBufferAttribute(groups, 1))
     geometry.instanceCount = count
     const material = new THREE.ShaderMaterial({
       vertexShader: SPARK_VERTEX,
