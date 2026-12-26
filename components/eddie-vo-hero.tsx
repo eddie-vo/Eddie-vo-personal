@@ -96,10 +96,12 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
   const [stageAllowed, setStageAllowed] = useState(false)
   const [stageReady, setStageReady] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
+  const [signatureInView, setSignatureInView] = useState(true)
 
   // Direct DOM refs for 60fps scroll & pointer effects without React re-renders
   const heroStageRef = useRef<HTMLElement>(null)
   const heroMediaRef = useRef<HTMLDivElement>(null)
+  const signatureRef = useRef<HTMLDivElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
 
   const featuredPost = posts[0]
@@ -184,6 +186,18 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
     }
   }, [])
 
+  // The signature carries its own seal, so the one in the header waits until it has scrolled away
+  useEffect(() => {
+    const signature = signatureRef.current
+    if (!signature) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setSignatureInView(entry.isIntersecting),
+      { rootMargin: "-64px 0px 0px 0px" },
+    )
+    observer.observe(signature)
+    return () => observer.disconnect()
+  }, [])
+
   // Scroll-reveal observer for below-the-fold sections
   useEffect(() => {
     const nodes = document.querySelectorAll<HTMLElement>("[data-reveal]")
@@ -240,7 +254,9 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             id="nav-signature-home"
             href="/"
             data-magnetic
-            className="relative h-9 w-9 shrink-0 transition-opacity duration-500 hover:opacity-85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 lg:absolute lg:left-1/2 lg:-translate-x-1/2"
+            className={`relative h-9 w-9 shrink-0 transition-[opacity,visibility] duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 lg:absolute lg:left-1/2 lg:-translate-x-1/2 ${
+              signatureInView ? "invisible opacity-0" : "opacity-100 hover:opacity-85"
+            }`}
           >
             {/* The seal reads 武, the character for the surname Võ */}
             <Image src="/vo-seal.svg" alt="Eddie Vo, home" fill priority unoptimized />
@@ -505,7 +521,12 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             style={{ animationDelay: "520ms" }}
           >
             {/* Sized from the screen's height, as the portrait is, so it stays on the same part of the suit */}
-            <Autograph className="pointer-events-none w-36 -rotate-6 sm:absolute sm:bottom-[max(14svh,6.75rem)] sm:left-[calc(50%-31.5svh)] sm:w-[27svh]" />
+            <div
+              ref={signatureRef}
+              className="pointer-events-none w-36 -rotate-6 sm:absolute sm:bottom-[max(14svh,6.75rem)] sm:left-[calc(50%-31.5svh)] sm:w-[27svh]"
+            >
+              <Autograph className="block w-full" />
+            </div>
             <a
               id="hero-scroll-cue"
               href="#worlds"
