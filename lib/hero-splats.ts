@@ -63,7 +63,6 @@ export async function loadSplats(url: string, signal: AbortSignal): Promise<Spla
       xyz[i * 3 + k] = p
       pos[o + k] = p
     }
-    pos[o + 3] = (Math.imul(i, 2654435761) >>> 0) / 4294967296
 
     const variance = (k: number) =>
       Math.exp(2 * (logMin + (bytes[i + k * count] / 255) * logRange))

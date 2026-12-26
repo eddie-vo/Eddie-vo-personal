@@ -27,7 +27,7 @@ const HOVER_YAW = THREE.MathUtils.degToRad(9)
 const NECK = [0.002, 0.26, -0.1]
 const HEAD_FOLLOW = 0.94
 
-const FORM_SECONDS = 3.1
+const FORM_SECONDS = 3.6
 
 const SCREEN_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -44,6 +44,7 @@ const SMOKE_FRAGMENT = /* glsl */ `
   uniform float uStir;        // how fast the pointer is moving, 0 to 1
   uniform float uTime, uAspect, uLevel, uPulse, uPulseAge;
   uniform vec2 uSide;         // extra light on the left and right
+  uniform float uVeil;        // 1 while the portrait is forming or dissolving
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -100,7 +101,17 @@ const SMOKE_FRAGMENT = /* glsl */ `
     light *= 1.0 + 1.6 * uPulse * exp(-front * front * 14.0);
 
     // Stored brighter than shown, to keep dark gradients smooth in 8 bits
-    gl_FragColor = vec4(vec3(clamp(light * uLevel, 0.0, 1.0)), 1.0);
+    vec4 result = vec4(clamp(light * uLevel, 0.0, 1.0), 0.5, 0.5, 0.5);
+
+    // Finer smoke for the portrait to form from: density, then the direction it is folding
+    if (uVeil > 0.0) {
+      float t = uTime * 0.16;
+      vec2 v = h * vec2(1.9, 1.45) + vec2(4.0, -t);
+      vec2 q = vec2(fbm(v + vec2(0.0, -t * 0.6)), fbm(v + vec2(5.2, 1.3 + t * 0.4)));
+      float veil = fbm(v + 2.8 * q + vec2(1.7, -t * 0.5));
+      result.gba = vec3(smoothstep(0.24, 0.76, veil), q);
+    }
+    gl_FragColor = result;
   }
 `
 
@@ -118,6 +129,50 @@ const BACKDROP_FRAGMENT = /* glsl */ `
   }
 `
 
+/** Portrait and smoke together, while one is turning into the other */
+const VEIL_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uSmoke;
+  uniform sampler2D uFigure;  // the portrait, premultiplied
+  uniform float uDissolve;    // 0 solid, 1 gone
+  uniform float uAspect;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 s = texture2D(uSmoke, vUv);
+    vec2 fold = (s.ba - 0.5) * 2.0;
+
+    // Smoke thins out at slightly different moments across the figure, the head clearing first
+    float order = 0.28 + s.g * 0.32 + 0.24 * vUv.y;
+    float edge = mix(-0.32, 1.32, uDissolve);
+    float solid = smoothstep(edge - 0.30, edge + 0.30, order);
+    float loose = 1.0 - solid;
+
+    // Where it is loose, the figure bends with the smoke and drifts upward
+    vec2 drift = vec2(fold.x * 0.16, fold.y * 0.12 - 0.07 * uDissolve) * loose;
+    drift.x /= uAspect;
+    vec4 figure = textureLod(uFigure, vUv + drift * 0.18, 0.0) * solid * solid;
+
+    // The rest of it hangs in the air as a soft cloud that keeps its tones
+    vec4 cloud = vec4(0.0);
+    float lod = log2(float(textureSize(uFigure, 0).y) * 0.022); // smaller copies keep the blur free of grain
+    for (int i = 0; i < 16; i++) {
+      float f = (float(i) + 0.5) / 16.0;
+      float a = float(i) * 2.39996;
+      vec2 o = vec2(cos(a) / uAspect, sin(a)) * sqrt(f) * (0.012 + 0.085 * loose * smoothstep(0.0, 0.7, uDissolve));
+      cloud += textureLod(uFigure, vUv + drift * 1.7 + o, lod);
+    }
+    cloud /= 16.0;
+    // It never thins to nothing while the figure is loose, so no part of the face goes missing
+    float body = loose * (1.0 - smoothstep(0.5, 1.0, uDissolve));
+    float curl = 0.38 + 0.62 * smoothstep(-0.1, 1.05, s.g);
+    vec3 air = cloud.rgb * body * (0.62 + 0.45 * curl)
+             + vec3(0.96, 0.98, 1.0) * cloud.a * body * curl * 0.15;
+
+    gl_FragColor = vec4(figure.rgb + air * (1.0 - figure.a), figure.a + (1.0 - figure.a) * cloud.a * body * 0.6 * (1.0 - smoothstep(0.1, 0.6, uDissolve)));
+  }
+`
+
 const SPLAT_VERTEX = /* glsl */ `
   precision highp float;
   precision highp int;
@@ -125,14 +180,14 @@ const SPLAT_VERTEX = /* glsl */ `
   in vec3 position;
   in uint aIndex;
 
-  uniform sampler2D uPos;     // xyz, random
+  uniform sampler2D uPos;     // xyz
   uniform sampler2D uCovA;    // xx xy xz yy
   uniform sampler2D uCovB;    // yz zz
   uniform sampler2D uColor;
   uniform mat4 modelViewMatrix, projectionMatrix;
   uniform vec2 uViewport;     // pixels
   uniform vec2 uFocal;        // pixels
-  uniform float uForm, uScatter, uTime, uPulse, uPulseAge;
+  uniform float uPulse, uPulseAge;
   uniform vec2 uHead;         // yaw and pitch that keep the face toward the viewer
 
   out vec2 vP;
@@ -140,16 +195,12 @@ const SPLAT_VERTEX = /* glsl */ `
 
   const vec3 NECK = vec3(${NECK.map((v) => v.toFixed(3)).join(", ")});
 
-  float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-
   void main() {
     ivec2 t = ivec2(int(aIndex) & 511, int(aIndex) >> 9);
-    vec4 pr = texelFetch(uPos, t, 0);
     vec4 ca = texelFetch(uCovA, t, 0);
     vec4 cb = texelFetch(uCovB, t, 0);
     vec4 col = texelFetch(uColor, t, 0);
-    vec3 p = pr.xyz;
-    float rnd = pr.w, r2 = hash(rnd + 1.3), r3 = hash(rnd + 7.1);
+    vec3 p = texelFetch(uPos, t, 0).xyz;
 
     // The body turns; the head stays with the viewer, easing through the neck
     vec2 h = uHead * col.g;
@@ -161,26 +212,11 @@ const SPLAT_VERTEX = /* glsl */ `
     // Fade the cropped bottom of the photograph
     col.a *= smoothstep(-0.98, -0.72, p.y);
 
-    // Entrance: light streams in from both sides and settles into the portrait
-    float start = 0.42 * rnd + 0.18 * (0.5 - 0.5 * p.y);
-    float f = clamp((uForm - start * 0.62) / 0.55, 0.0, 1.0);
-    f = 1.0 - pow(1.0 - f, 3.0);
-    float away = 1.0 - f;
-    float side = r2 < 0.5 ? -1.0 : 1.0;
-    vec3 source = vec3(side * (1.5 + 1.1 * r3), p.y * 0.55 + (fract(r2 * 7.0) - 0.5) * 1.1, -2.4 + r3 * 2.6);
-    vec3 swirl = vec3(sin(p.y * 5.0 + rnd * 6.0), cos(p.x * 6.0 + r2 * 6.0), 1.4 * r3) * 0.35;
-    p = mix(p, source, away) + swirl * away * f * 1.6;
-
-    // Exit: the portrait lifts away as dust while the page scrolls
-    float s = smoothstep(rnd * 0.55, rnd * 0.55 + 0.45, uScatter);
-    p += s * vec3((r2 - 0.5) * 1.3 + 0.25 * sin(uTime * 0.6 + rnd * 9.0), 0.25 + r3 * 1.1, (r2 * r3) * 1.6);
-
     // Click ripple
     float d = length(p.xy) - uPulseAge * 1.25;
     float wave = uPulse * exp(-d * d * 60.0);
     p.z += wave * 0.05;
 
-    float loose = clamp(max(away, s), 0.0, 1.0);
     vec4 v = modelViewMatrix * vec4(p, 1.0);
     vec4 clip = projectionMatrix * v;
     if (v.z > -0.2 || col.a < 0.01) { gl_Position = vec4(0, 0, 2, 1); return; }
@@ -188,10 +224,6 @@ const SPLAT_VERTEX = /* glsl */ `
     mat3 cov = mat3(ca.x, ca.y, ca.z, ca.y, ca.w, cb.x, ca.z, cb.x, cb.y);
     mat3 R = mat3(modelViewMatrix) * H;
     cov = R * cov * transpose(R);
-    // Loose grains are small and round
-    float g = mix(0.0016, 0.0034, r3 * r3);
-    cov = cov * (1.0 - loose) * (1.0 - loose) + mat3(g * g * loose);
-
     float iz = -1.0 / v.z;
     mat3x2 J = mat3x2(uFocal.x * iz, 0.0, 0.0, uFocal.y * iz,
                       uFocal.x * v.x * iz * iz, uFocal.y * v.y * iz * iz);
@@ -208,12 +240,7 @@ const SPLAT_VERTEX = /* glsl */ `
     vec3 c = vec3(col.r);
     c += (c + 0.05) * wave * vec3(0.95, 0.97, 1.0);
 
-    vec3 ember = mix(vec3(0.52, 0.55, 0.60), vec3(1.0, 0.98, 0.95), r3) * (0.55 + 0.45 * sin(uTime * 3.0 + rnd * 40.0));
-    float glow = smoothstep(0.02, 0.5, loose);
-    c = mix(c, ember, glow);
-    float alpha = col.a * mix(1.0, 0.5 * step(0.45, r2), glow);
-    alpha *= smoothstep(0.0, 0.12, uForm) * (1.0 - smoothstep(0.55, 1.0, s));
-    vColor = vec4(c, alpha);
+    vColor = vec4(c, col.a);
   }
 `
 
@@ -304,6 +331,7 @@ function runStage(
   canvas.className = "block h-full w-full"
   host.appendChild(canvas)
   renderer.autoClear = false
+  renderer.setClearColor(0x000000, 0)
 
   // --- Smoke ------------------------------------------------------------
   const smokeTarget = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false })
@@ -317,12 +345,14 @@ function runStage(
     uPulse: { value: 0 },
     uPulseAge: { value: 0 },
     uSide: { value: new THREE.Vector2() },
+    uVeil: { value: 0 },
   }
   const screenGeometry = new THREE.PlaneGeometry(2, 2)
   const smokeMaterial = new THREE.ShaderMaterial({
     vertexShader: SCREEN_VERTEX,
     fragmentShader: SMOKE_FRAGMENT,
     uniforms: smokeUniforms,
+    blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
   })
@@ -341,7 +371,6 @@ function runStage(
   })
   const backdrop = new THREE.Mesh(screenGeometry, backdropMaterial)
   backdrop.frustumCulled = false
-  backdrop.renderOrder = 0
 
   // --- Portrait splats --------------------------------------------------
   const splatGeometry = new THREE.InstancedBufferGeometry()
@@ -363,9 +392,6 @@ function runStage(
     uColor: { value: cloud.color },
     uViewport: { value: new THREE.Vector2(1, 1) },
     uFocal: { value: new THREE.Vector2(1, 1) },
-    uForm: { value: 0 },
-    uScatter: { value: 0 },
-    uTime: { value: 0 },
     uPulse: { value: 0 },
     uPulseAge: { value: 0 },
     uHead: { value: new THREE.Vector2() },
@@ -385,10 +411,39 @@ function runStage(
   })
   const portrait = new THREE.Mesh(splatGeometry, splatMaterial)
   portrait.frustumCulled = false
-  portrait.renderOrder = 1
 
-  const scene = new THREE.Scene()
-  scene.add(backdrop, portrait)
+  // While it forms or dissolves, the portrait is drawn aside and blended with smoke
+  const figureTarget = new THREE.WebGLRenderTarget(4, 4, {
+    depthBuffer: false,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  })
+  const veilUniforms = {
+    uSmoke: { value: smokeTarget.texture },
+    uFigure: { value: figureTarget.texture },
+    uDissolve: { value: 1 },
+    uAspect: { value: 1 },
+  }
+  const veilMaterial = new THREE.ShaderMaterial({
+    vertexShader: SCREEN_VERTEX,
+    fragmentShader: VEIL_FRAGMENT,
+    uniforms: veilUniforms,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+  })
+  const veil = new THREE.Mesh(screenGeometry, veilMaterial)
+  veil.frustumCulled = false
+
+  const backdropScene = new THREE.Scene()
+  backdropScene.add(backdrop)
+  const portraitScene = new THREE.Scene()
+  portraitScene.add(portrait)
+  const veilScene = new THREE.Scene()
+  veilScene.add(veil)
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60)
 
   // --- Layout -----------------------------------------------------------
@@ -411,7 +466,9 @@ function runStage(
 
     smokeTarget.setSize(Math.ceil(w * SMOKE_SCALE), Math.ceil(h * SMOKE_SCALE))
     smokeUniforms.uAspect.value = aspect
+    veilUniforms.uAspect.value = aspect
     splatUniforms.uViewport.value.set(w * dpr, h * dpr)
+    figureTarget.setSize(Math.ceil(w * dpr), Math.ceil(h * dpr))
   }
   const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(host)
@@ -597,17 +654,26 @@ function runStage(
     smokeUniforms.uPulse.value = pulse
     smokeUniforms.uPulseAge.value = pulseAge
     backdropUniforms.uTime.value = now
-    splatUniforms.uTime.value = now
-    splatUniforms.uForm.value = form
-    splatUniforms.uScatter.value = scatter
     splatUniforms.uPulse.value = pulse
     splatUniforms.uPulseAge.value = pulseAge
     splatUniforms.uHead.value.copy(head)
 
+    const dissolve = Math.max(1 - THREE.MathUtils.smoothstep(form, 0.1, 1), scatter)
+    const veiled = dissolve > 0.002
+    smokeUniforms.uVeil.value = veiled ? 1 : 0
+    veilUniforms.uDissolve.value = dissolve
+
     renderer.setRenderTarget(smokeTarget)
     renderer.render(smokeScene, camera)
+    if (veiled) {
+      renderer.setRenderTarget(figureTarget)
+      renderer.clear()
+      renderer.render(portraitScene, camera)
+    }
     renderer.setRenderTarget(null)
-    renderer.render(scene, camera)
+    renderer.render(backdropScene, camera)
+    if (veiled) renderer.render(veilScene, camera)
+    else renderer.render(portraitScene, camera)
   }
 
   const sync = () => {
@@ -649,6 +715,8 @@ function runStage(
     window.removeEventListener("pointerup", endDrag)
     window.removeEventListener("pointercancel", endDrag)
     smokeTarget.dispose()
+    figureTarget.dispose()
+    veilMaterial.dispose()
     smokeMaterial.dispose()
     cloud.dispose()
     screenGeometry.dispose()
