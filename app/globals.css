@@ -120,6 +120,17 @@ html {
   animation: autograph-done 0.35s ease-out 5.2s backwards;
 }
 
+/* Keyboard focus. Unlayered, so no utility class can hide it. The colour shows on black and on white. */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #b07d35;
+  outline-offset: 4px;
+}
+/* Links that fill a card with hidden overflow draw it inside the edge */
+.focus-inset:focus-visible {
+  outline-offset: -6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .autograph-stroke,
   .autograph-done,

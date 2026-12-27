@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { parseBlogPost } from "./blog-post.mjs"
+import { splitSources } from "./article"
 import { JOURNAL_POSTS, type JournalPost } from "./journal"
 
 // Articles published by VoSuite live in content/blog. Handwritten entries stay in lib/journal.ts.
@@ -12,6 +13,12 @@ const easternDate = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 })
+
+/** "ai" and "AI" are one topic, shown with a capital first letter. */
+function topicLabel(tag: string): string {
+  const topic = tag.trim().replace(/\bai\b/gi, "AI")
+  return topic.charAt(0).toUpperCase() + topic.slice(1)
+}
 
 function importedPosts(): (ArticlePost & { order: string })[] {
   const root = process.cwd()
@@ -25,11 +32,11 @@ function importedPosts(): (ArticlePost & { order: string })[] {
       if (!post.coverImage || !existsSync(join(root, "public", post.coverImage.src))) {
         throw new Error(`Missing blog cover for ${post.slug}`)
       }
-      const words = post.body.trim().split(/\s+/).length
+      const words = splitSources(post.body).text.split(/\s+/).length
       return {
         slug: post.slug,
         numeral: "",
-        category: post.tags[0] ?? "Notes",
+        category: topicLabel(post.tags[0] ?? "Notes"),
         title: post.title,
         excerpt: post.excerpt,
         publishedAt: easternDate.format(new Date(post.publishedAt)),
@@ -48,9 +55,23 @@ export function getAllPosts(): ArticlePost[] {
   if (new Set(all.map((post) => post.slug)).size !== all.length) throw new Error("Two articles share a slug")
   return all
     .sort((first, second) => second.order.localeCompare(first.order))
-    .map(({ order: _order, ...post }, index) => ({ ...post, numeral: String(index + 1).padStart(2, "0") }))
+    .map(({ order: _order, ...post }, index) => ({
+      ...post,
+      // Counted from the oldest, so an article keeps its number when a new one is published
+      numeral: String(all.length - index).padStart(2, "0"),
+    }))
 }
 
 export function getPost(slug: string): ArticlePost | undefined {
   return getAllPosts().find((post) => post.slug === slug)
+}
+
+/** Two more articles to read: the same topic first, then the newest. */
+export function getRelatedPosts(slug: string, count = 2): ArticlePost[] {
+  const category = getPost(slug)?.category
+  const others = getAllPosts().filter((post) => post.slug !== slug)
+  return [
+    ...others.filter((post) => post.category === category),
+    ...others.filter((post) => post.category !== category),
+  ].slice(0, count)
 }

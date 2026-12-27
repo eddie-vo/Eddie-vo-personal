@@ -9,12 +9,18 @@ export function ArticleMarkdown({ children }: { children: string }) {
         ul: (props) => <ul className="list-disc space-y-3 pl-6">{props.children}</ul>,
         ol: (props) => <ol className="list-decimal space-y-3 pl-6">{props.children}</ol>,
         a: (props) => (
-          <a href={props.href} className="underline decoration-[#8b693c]/50 underline-offset-4 hover:text-[#8b693c]">
+          <a href={props.href} className="underline decoration-[#73542b]/50 underline-offset-4 hover:text-[#73542b]">
             {props.children}
           </a>
         ),
+        // Inside a paragraph, so the caption is a span rather than a figcaption
         img: (props) => (
-          <img src={props.src} alt={props.alt ?? ""} width={1280} height={720} loading="lazy" className="h-auto w-full rounded-[2px]" />
+          <>
+            <img src={props.src} alt={props.alt ?? ""} width={1280} height={720} loading="lazy" className="h-auto w-full rounded-[2px]" />
+            {props.title && (
+              <span className="mt-3 block font-sans text-sm leading-relaxed text-[#0d0d0f]/75">{props.title}</span>
+            )}
+          </>
         ),
       }}
     >

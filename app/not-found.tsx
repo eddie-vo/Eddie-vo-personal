@@ -1,6 +1,6 @@
-import Image from "next/image"
 import Link from "next/link"
 import type { Metadata } from "next"
+import { SiteFooter, SiteHeader } from "@/components/site-chrome"
 
 export const metadata: Metadata = {
   title: "Not Found",
@@ -10,26 +10,12 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="relative min-h-svh w-full overflow-hidden bg-background text-foreground">
+    <main className="relative min-h-svh w-full bg-background text-foreground">
       <div className="relative z-10 flex min-h-svh flex-col">
-        <header className="flex items-center justify-center pt-3 md:pt-4">
-          <Link
-            href="/"
-            className="relative h-9 w-44 rounded-sm transition-opacity duration-500 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/60 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-12 md:w-56"
-          >
-            <Image
-              src="/eddie-vo-signature.png"
-              alt="Eddie Vo — Home"
-              fill
-              priority
-              sizes="224px"
-              className="object-contain drop-shadow-[0_2px_24px_rgba(0,0,0,0.45)]"
-            />
-          </Link>
-        </header>
+        <SiteHeader />
 
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <p className="mb-4 text-xs uppercase tracking-[0.5em] text-muted-foreground">
+          <p className="mb-4 text-xs uppercase tracking-[0.16em] text-muted-foreground">
             404
           </p>
           <h1 className="font-serif text-3xl font-light tracking-wide text-foreground/90 md:text-4xl">
@@ -38,7 +24,7 @@ export default function NotFound() {
           <nav aria-label="Return navigation" className="mt-10">
             <Link
               href="/"
-              className="group inline-flex min-h-11 items-center gap-2 border-b border-foreground/25 py-2 text-xs uppercase tracking-[0.35em] text-foreground/85 transition-colors duration-500 hover:border-foreground hover:text-foreground focus-visible:border-foreground focus-visible:text-foreground focus-visible:outline-none"
+              className="group inline-flex min-h-11 items-center gap-2 border-b border-foreground/25 py-2 text-xs uppercase tracking-[0.16em] text-foreground/85 transition-colors duration-500 hover:border-foreground hover:text-foreground focus-visible:border-foreground focus-visible:text-foreground"
             >
               <span
                 aria-hidden="true"
@@ -51,11 +37,7 @@ export default function NotFound() {
           </nav>
         </div>
 
-        <footer className="flex items-center justify-center pb-8 md:pb-10">
-          <span className="text-[0.6875rem] uppercase tracking-[0.4em] text-muted-foreground/85">
-            Est. MCMLXXXVIII
-          </span>
-        </footer>
+        <SiteFooter />
       </div>
     </main>
   )
