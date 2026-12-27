@@ -33,7 +33,7 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
         {/* Filter bar + entry count */}
         <div className="mb-14 flex flex-col justify-between gap-6 border-b border-black/10 pb-8 sm:flex-row sm:items-center">
           <div
-            role="tablist"
+            role="group"
             aria-label="Filter journal entries by topic"
             className="flex flex-wrap items-center gap-2 sm:gap-3"
           >
@@ -43,13 +43,12 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
                 <button
                   key={category}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   onClick={() => setActiveCategory(category)}
-                  className={`cursor-pointer border px-4 py-2 text-[0.65rem] uppercase tracking-[0.34em] transition-all duration-300 focus-visible:outline-none ${
+                  className={`min-h-11 cursor-pointer border px-4 py-2 text-xs uppercase tracking-[0.16em] transition-all duration-300 ${
                     isActive
                       ? "border-[#0d0d0f] bg-[#0d0d0f] text-[#f6f4ef]"
-                      : "border-black/15 bg-white/60 text-[#0d0d0f]/70 hover:border-black/40 hover:text-[#0d0d0f]"
+                      : "border-black/15 bg-white/60 text-[#0d0d0f]/75 hover:border-black/40 hover:text-[#0d0d0f]"
                   }`}
                 >
                   {category}
@@ -58,7 +57,7 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
             })}
           </div>
 
-          <p className="text-[0.65rem] uppercase tracking-[0.36em] text-[#0d0d0f]/55 tabular-nums">
+          <p className="text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75 tabular-nums">
             {filteredPosts.length}{" "}
             {filteredPosts.length === 1 ? "Entry" : "Entries"}
           </p>
@@ -66,7 +65,7 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
 
         {/* Featured Lead Entry (shown on "All" view) */}
         {featuredPost && (
-          <article className="group mb-16 overflow-hidden rounded-[2px] border border-black/12 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.05)] transition-colors duration-500 hover:border-[#8b693c]/60">
+          <article className="group mb-16 overflow-hidden rounded-[2px] border border-black/12 bg-white shadow-[0_12px_40px_rgba(0,0,0,0.05)] transition-colors duration-500 hover:border-[#73542b]/60">
             <Link
               href={`/blog/${featuredPost.slug}`}
               className="grid grid-cols-1 md:grid-cols-12"
@@ -80,35 +79,35 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
                   sizes="(min-width: 768px) 50vw, 100vw"
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                 />
-                <span className="absolute left-5 top-5 bg-[#080809]/80 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.4em] text-champagne backdrop-blur-sm">
+                <span className="absolute left-5 top-5 bg-[#080809]/80 px-3 py-1.5 text-xs uppercase tracking-[0.16em] text-champagne backdrop-blur-sm">
                   Featured &middot; {featuredPost.category}
                 </span>
               </div>
 
               <div className="flex flex-col justify-between p-8 md:col-span-6 md:p-10">
                 <div>
-                  <p className="mb-4 text-[0.62rem] uppercase tracking-[0.4em] text-[#0d0d0f]/55">
-                    <span className="font-serif italic text-[#8b693c]">
+                  <p className="mb-4 text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75">
+                    <span className="font-serif italic text-[#73542b]">
                       {featuredPost.numeral}
                     </span>{" "}
                     &middot; {formatJournalDate(featuredPost.publishedAt)}{" "}
                     &middot; {featuredPost.readingTime}
                   </p>
-                  <h2 className="mb-4 font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c] md:text-4xl">
+                  <h2 className="mb-4 font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#73542b] md:text-4xl">
                     {featuredPost.title}
                   </h2>
-                  <p className="font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
+                  <p className="font-serif text-lg font-normal leading-relaxed text-[#0d0d0f]/75">
                     {featuredPost.excerpt}
                   </p>
                 </div>
 
-                <div className="mt-8 flex items-center justify-between border-t border-black/10 pt-5 text-[0.65rem] uppercase tracking-[0.36em]">
-                  <span className="text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
+                <div className="mt-8 flex items-center justify-between border-t border-black/10 pt-5 text-xs uppercase tracking-[0.16em]">
+                  <span className="text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#73542b]">
                     Read Essay
                   </span>
                   <span
                     aria-hidden="true"
-                    className="text-[#8b693c] transition-transform duration-300 group-hover:translate-x-1"
+                    className="text-[#73542b] transition-transform duration-300 group-hover:translate-x-1"
                   >
                     {"\u2192"}
                   </span>
@@ -138,21 +137,21 @@ export function JournalArchive({ posts }: { posts: JournalPost[] }) {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="mb-2.5 text-[0.62rem] uppercase tracking-[0.42em] text-[#0d0d0f]/55">
-                      <span className="font-serif italic text-[#8b693c]">
+                    <p className="mb-2.5 text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75">
+                      <span className="font-serif italic text-[#73542b]">
                         {post.numeral}
                       </span>{" "}
                       &middot; {post.category} &middot;{" "}
                       {formatJournalDate(post.publishedAt)} &middot;{" "}
                       {post.readingTime}
                     </p>
-                    <h2 className="mb-3 font-serif text-2xl font-light tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c] sm:text-3xl">
+                    <h2 className="mb-3 font-serif text-2xl font-light tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#73542b] sm:text-3xl">
                       {post.title}
                     </h2>
-                    <p className="max-w-2xl font-serif text-base font-light leading-relaxed text-[#0d0d0f]/70">
+                    <p className="max-w-2xl font-serif text-base font-normal leading-relaxed text-[#0d0d0f]/75">
                       {post.excerpt}
                     </p>
-                    <span className="mt-4 inline-flex items-center gap-2 text-[0.65rem] uppercase tracking-[0.36em] text-[#0d0d0f]/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#8b693c]">
+                    <span className="mt-4 inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[#73542b]">
                       <span>Read Essay</span>
                       <span aria-hidden="true">{"\u2192"}</span>
                     </span>

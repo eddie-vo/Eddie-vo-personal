@@ -16,11 +16,12 @@ import {
 } from "@/components/eddie-vo-three-scene"
 import { Autograph } from "@/components/autograph"
 import { HeroStage } from "@/components/hero-stage"
+import { SiteFooter, SiteMenu } from "@/components/site-chrome"
 import { type JournalPost, formatJournalDate } from "@/lib/journal"
 
 const PRINCIPLES = [
   {
-    id: "ethos-clarity",
+    id: "standard-clarity",
     numeral: "I",
     title: "Clarity",
     subtitle: "Say what you do, plainly",
@@ -28,7 +29,7 @@ const PRINCIPLES = [
       "Clever copy confuses; clear copy converts. Whether it is a product interface, a client pitch, or an essay, strip away everything that does not earn its place.",
   },
   {
-    id: "ethos-craft",
+    id: "standard-craft",
     numeral: "II",
     title: "Craft",
     subtitle: "Finish the parts nobody inspects",
@@ -36,7 +37,7 @@ const PRINCIPLES = [
       "Clean structure, fast load times, thoughtful mobile ergonomics, zero loose ends. The unseen seams are what separate durable software from disposable templates.",
   },
   {
-    id: "ethos-ownership",
+    id: "standard-ownership",
     numeral: "III",
     title: "Ownership",
     subtitle: "Build things you control",
@@ -45,52 +46,9 @@ const PRINCIPLES = [
   },
 ] as const
 
-const YOUTUBE_EPISODES = [
-  {
-    id: "yt-ep-01",
-    episode: "EP. 01",
-    category: "Breakdown",
-    title: "How I Design & Ship a Client Website from Scratch",
-    duration: "14:20",
-    featured: true,
-    summary:
-      "Walking through the full stack — positioning, layout, performance, and deployment — without agency bloat.",
-  },
-  {
-    id: "yt-ep-02",
-    episode: "EP. 02",
-    category: "Studio",
-    title: "Inside Eddie Vo, Company: How We Run Projects",
-    duration: "11:05",
-    summary:
-      "Scoping, design reviews, and the systems that keep a small team shipping faster than traditional agencies.",
-  },
-  {
-    id: "yt-ep-03",
-    episode: "EP. 03",
-    category: "Automation",
-    title: "Running Local AI Workflows on My Own Hardware",
-    duration: "09:42",
-    summary:
-      "Why I built private research, writing, and publishing pipelines on a local GPU instead of renting ten SaaS tools.",
-  },
-  {
-    id: "yt-ep-04",
-    episode: "EP. 04",
-    category: "Craft",
-    title: "What Separates a Good Site from One That Converts",
-    duration: "12:18",
-    summary:
-      "Real teardowns of typography, speed, mobile layout, and clear messaging that actually moves revenue.",
-  },
-] as const
-
 export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
   const [focusSide, setFocusSide] = useState<HeroFocusSide>("none")
-  const [activePrinciple, setActivePrinciple] = useState<number>(0)
-  const [activeEpisodeId, setActiveEpisodeId] = useState<string>(
-    YOUTUBE_EPISODES[0].id,
-  )
+  const [activePrinciple, setActivePrinciple] = useState<number | null>(0)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const [localClock, setLocalClock] = useState<string>("")
   const [stageAllowed, setStageAllowed] = useState(false)
@@ -246,15 +204,11 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
         }`}
       >
         <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:h-20 md:px-12">
-          <span className="hidden text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/75 sm:inline-block">
-            Est. MCMLXXXVIII
-          </span>
-
           <Link
             id="nav-signature-home"
             href="/"
             data-magnetic
-            className={`relative h-9 w-9 shrink-0 transition-[opacity,visibility] duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 lg:absolute lg:left-1/2 lg:-translate-x-1/2 ${
+            className={`relative h-9 w-9 shrink-0 transition-[opacity,visibility] duration-500 focus-visible:ring-1 focus-visible:ring-foreground/70 focus-visible:ring-offset-4 focus-visible:ring-offset-background md:h-11 md:w-11 ${
               signatureInView ? "invisible opacity-0" : "opacity-100 hover:opacity-85"
             }`}
           >
@@ -262,51 +216,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             <Image src="/vo-seal.svg" alt="Eddie Vo, home" fill priority unoptimized />
           </Link>
 
-          <nav
-            aria-label="Section navigation"
-            className="flex items-center gap-6 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground md:gap-7"
-          >
-            <a
-              id="nav-link-worlds"
-              href="#worlds"
-              data-magnetic
-              className="hidden transition-colors duration-300 hover:text-foreground sm:inline-block"
-            >
-              Worlds
-            </a>
-            <Link
-              id="nav-link-journal"
-              href="/blog"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              Journal
-            </Link>
-            <a
-              id="nav-link-watch"
-              href="#watch"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              Watch
-            </a>
-            <a
-              id="nav-link-ethos"
-              href="#ethos"
-              data-magnetic
-              className="hidden transition-colors duration-300 hover:text-foreground md:inline-block"
-            >
-              Ethos
-            </a>
-            <Link
-              id="nav-link-about"
-              href="/about"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              About
-            </Link>
-          </nav>
+          <SiteMenu />
         </div>
 
         {/* Hairline champagne scroll progress bar */}
@@ -394,17 +304,17 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
           />
 
           <div
-            className="editorial-enter relative z-10 mx-auto hidden w-full max-w-7xl items-center sm:flex justify-between px-6 pt-3 text-[0.62rem] uppercase tracking-[0.44em] text-muted-foreground/65 md:px-12"
+            className="editorial-enter relative z-10 mx-auto hidden w-full max-w-7xl items-center sm:flex justify-between px-6 pt-3 text-xs uppercase tracking-[0.16em] text-muted-foreground md:px-12"
             style={{ animationDelay: "120ms" }}
           >
             <span>Founder &middot; Builder</span>
             <span className="tabular-nums">
-              {localClock ? `${localClock} Local` : "MMXXVI"}
+              {localClock ? `${localClock} Local` : ""}
             </span>
           </div>
 
           <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-end px-6 pb-8 sm:items-center sm:pb-0 md:px-12">
-            <div className="flex w-full flex-col items-stretch justify-between gap-5 sm:flex-row sm:items-center sm:gap-8">
+            <div className="flex w-full flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:flex-nowrap sm:items-center sm:gap-8">
               <MagneticWrapper
                 className={`editorial-enter transition-opacity duration-500 ${
                   focusSide === "person" ? "sm:opacity-35" : "opacity-100"
@@ -421,7 +331,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   onMouseLeave={() => setFocusSide("none")}
                   onFocus={() => setFocusSide("company")}
                   onBlur={() => setFocusSide("none")}
-                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/40 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-white/25 hover:bg-black/60 focus-visible:border-white/40 focus-visible:outline-none sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
+                  className="group relative flex flex-col items-start py-3 transition-all duration-500 sm:px-3"
                 >
                   <span
                     aria-hidden="true"
@@ -436,11 +346,11 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                     />
                   </span>
 
-                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-foreground/85">
+                  <span className="mb-1.5 hidden text-xs uppercase tracking-[0.16em] text-muted-foreground sm:block transition-colors duration-500 group-hover:text-foreground/85">
                     01 / Agency
                   </span>
 
-                  <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
+                  <span className="relative inline-flex items-center gap-2 pb-2.5 text-xs uppercase tracking-[0.08em] sm:gap-3 sm:text-sm sm:tracking-[0.16em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
                     <span
                       aria-hidden="true"
                       className="inline-block transition-transform duration-500 group-hover:-translate-x-1.5 group-focus-visible:-translate-x-1.5"
@@ -458,7 +368,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                     />
                   </span>
 
-                  <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
+                  <span className="mt-2.5 hidden max-w-[15rem] font-serif text-base italic tracking-wide text-foreground/80 transition-all duration-500 sm:block sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     Software, web &amp; mobile products
                   </span>
                   <span className="sr-only"> (opens in a new tab)</span>
@@ -479,18 +389,18 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   onMouseLeave={() => setFocusSide("none")}
                   onFocus={() => setFocusSide("person")}
                   onBlur={() => setFocusSide("none")}
-                  className="group relative flex flex-col items-start rounded-sm border border-white/[0.08] bg-black/40 px-5 py-4 backdrop-blur-md transition-all duration-500 hover:border-champagne/40 hover:bg-black/60 focus-visible:border-champagne/50 focus-visible:outline-none sm:items-end sm:border-transparent sm:bg-transparent sm:px-3 sm:py-3 sm:backdrop-blur-none sm:hover:border-transparent sm:hover:bg-transparent"
+                  className="group relative flex flex-col items-start py-3 transition-all duration-500 sm:items-end sm:px-3"
                 >
                   <span
                     aria-hidden="true"
                     className="mb-2.5 hidden h-9 w-9 sm:block"
                   />
 
-                  <span className="mb-1.5 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/75 transition-colors duration-500 group-hover:text-champagne">
+                  <span className="mb-1.5 hidden text-xs uppercase tracking-[0.16em] text-muted-foreground sm:block transition-colors duration-500 group-hover:text-champagne">
                     02 / Founder
                   </span>
 
-                  <span className="relative inline-flex items-center gap-3 pb-2.5 text-xs uppercase tracking-[0.36em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
+                  <span className="relative inline-flex items-center gap-2 pb-2.5 text-xs uppercase tracking-[0.08em] sm:gap-3 sm:text-sm sm:tracking-[0.16em] text-foreground/90 transition-colors duration-500 group-hover:text-foreground">
                     <span>About Eddie</span>
                     <span
                       aria-hidden="true"
@@ -508,7 +418,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                     />
                   </span>
 
-                  <span className="mt-2.5 max-w-[15rem] font-serif text-sm font-light italic tracking-wide text-muted-foreground/75 transition-all duration-500 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
+                  <span className="mt-2.5 hidden max-w-[15rem] font-serif text-base italic tracking-wide text-foreground/80 transition-all duration-500 sm:block sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100">
                     Background, notes &amp; convictions
                   </span>
                 </Link>
@@ -531,8 +441,8 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
               id="hero-scroll-cue"
               href="#worlds"
               data-magnetic
-              aria-label="Scroll to Dualities section"
-              className="group flex flex-col items-center gap-3 text-[0.6rem] uppercase tracking-[0.46em] text-muted-foreground/65 transition-colors duration-500 hover:text-foreground"
+              aria-label="Scroll to the next section"
+              className="group flex flex-col items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground transition-colors duration-500 hover:text-foreground"
             >
               <span>Explore</span>
               <span className="relative h-10 w-px overflow-hidden bg-white/10">
@@ -556,22 +466,22 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
               className="mb-16 flex flex-col justify-between gap-8 border-b border-black/10 pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
             >
               <div>
-                <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
+                <p className="mb-5 flex items-center gap-4 text-xs uppercase tracking-[0.16em] text-[#73542b]">
                   <span>01</span>
-                  <span aria-hidden="true" className="h-px w-8 bg-[#8b693c]/45" />
-                  <span>Dualities</span>
+                  <span aria-hidden="true" className="h-px w-8 bg-[#73542b]/45" />
+                  <span>Agency &amp; founder</span>
                 </p>
                 <h2
                   id="worlds-heading"
                   className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
                 >
                   The founder behind the agency.
-                  <span className="mt-1 block text-[#0d0d0f]/50">
+                  <span className="mt-1 block text-[#0d0d0f]/75">
                     The work behind the name.
                   </span>
                 </h2>
               </div>
-              <p className="max-w-xs text-xs leading-relaxed tracking-[0.08em] text-[#0d0d0f]/60">
+              <p className="max-w-xs text-sm leading-relaxed text-[#0d0d0f]/75">
                 One studio for client software and web products. One space for
                 the writing, videos, and lessons collected along the way.
               </p>
@@ -591,11 +501,11 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-magnetic
-                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-inset"
                 >
                   <div>
                     <div className="mb-12 flex min-h-8 items-center justify-between">
-                      <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#0d0d0f]/55">
+                      <span className="text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75">
                         I &middot; Agency
                       </span>
                       <div className="relative h-8 w-8 opacity-85 transition-all duration-500 group-hover:scale-110 group-hover:opacity-100">
@@ -612,7 +522,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                     <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-[#0d0d0f] md:text-4xl">
                       Eddie Vo, Company
                     </h3>
-                    <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
+                    <p className="max-w-md font-serif text-lg font-normal leading-relaxed text-[#0d0d0f]/75">
                       A digital agency designing and building websites, custom
                       software, and mobile apps for teams that care how their
                       product performs.
@@ -621,10 +531,10 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
 
                   <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
                     <div>
-                      <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300">
+                      <span className="block text-xs uppercase tracking-[0.16em] text-[#0d0d0f] transition-colors duration-300">
                         Visit eddievo.co
                       </span>
-                      <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
+                      <span className="mt-1 block text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75">
                         Web, Software &amp; Mobile
                       </span>
                     </div>
@@ -650,22 +560,19 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   id="card-person-link"
                   href="/about"
                   data-magnetic
-                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-visible:outline-none"
+                  className="group flex h-full flex-col justify-between p-9 md:p-12 focus-inset"
                 >
                   <div>
                     <div className="mb-12 flex min-h-8 items-center justify-between">
-                      <span className="text-[0.62rem] uppercase tracking-[0.45em] text-[#8b693c]">
+                      <span className="text-xs uppercase tracking-[0.16em] text-[#73542b]">
                         II &middot; Founder
-                      </span>
-                      <span className="font-serif text-sm italic tracking-[0.25em] text-[#0d0d0f]/55">
-                        MCMLXXXVIII
                       </span>
                     </div>
 
                     <h3 className="mb-4 font-serif text-3xl font-light tracking-wide text-[#0d0d0f] md:text-4xl">
                       Eddie Vo
                     </h3>
-                    <p className="max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/70">
+                    <p className="max-w-md font-serif text-lg font-normal leading-relaxed text-[#0d0d0f]/75">
                       Where I write openly about shipping real work, building
                       local AI tools, running an agency, and the standards I
                       hold myself to.
@@ -674,16 +581,16 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
 
                   <div className="mt-16 flex items-center justify-between border-t border-black/10 pt-6">
                     <div>
-                      <span className="block text-xs uppercase tracking-[0.35em] text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
+                      <span className="block text-xs uppercase tracking-[0.16em] text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#73542b]">
                         Read My Story
                       </span>
-                      <span className="mt-1 block text-[0.62rem] uppercase tracking-[0.32em] text-[#0d0d0f]/50">
+                      <span className="mt-1 block text-xs uppercase tracking-[0.16em] text-[#0d0d0f]/75">
                         Bio &amp; Background
                       </span>
                     </div>
                     <span
                       aria-hidden="true"
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-sm text-[#0d0d0f]/75 transition-all duration-500 group-hover:border-[#8b693c] group-hover:bg-[#8b693c] group-hover:text-[#f6f4ef] group-hover:translate-x-1"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-sm text-[#0d0d0f]/75 transition-all duration-500 group-hover:border-[#73542b] group-hover:bg-[#73542b] group-hover:text-[#f6f4ef] group-hover:translate-x-1"
                     >
                       {"\u2192"}
                     </span>
@@ -708,7 +615,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
               className="mb-16 flex flex-col justify-between gap-8 border-b border-white/[0.08] pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
             >
               <div>
-                <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90">
+                <p className="mb-5 flex items-center gap-4 text-xs uppercase tracking-[0.16em] text-champagne/90">
                   <span>02</span>
                   <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
                   <span>Journal</span>
@@ -718,7 +625,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                   className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground md:text-5xl"
                 >
                   Field notes on software,
-                  <span className="mt-1 block text-foreground/55">
+                  <span className="mt-1 block text-foreground/65">
                     design, and running a studio.
                   </span>
                 </h2>
@@ -728,7 +635,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                 id="blog-view-all"
                 href="/blog"
                 data-magnetic
-                className="group inline-flex items-center gap-3 self-start border-b border-white/25 pb-2 text-xs uppercase tracking-[0.34em] text-foreground/85 transition-colors duration-300 hover:border-champagne hover:text-champagne md:self-end"
+                className="group inline-flex min-h-11 items-center gap-3 self-start border-b border-white/25 text-xs uppercase tracking-[0.16em] text-foreground/85 transition-colors duration-300 hover:border-champagne hover:text-champagne md:self-end"
               >
                 <span>All Journal Entries</span>
                 <span
@@ -741,7 +648,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             </div>
 
             {!featuredPost ? (
-              <p className="font-serif text-lg font-light text-foreground/60">
+              <p className="font-serif text-lg font-normal text-foreground/60">
                 New entries coming soon.
               </p>
             ) : secondaryPosts.length === 0 ? (
@@ -755,7 +662,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                 <Link
                   href={`/blog/${featuredPost.slug}`}
                   data-magnetic
-                  className="group grid grid-cols-1 focus-visible:outline-none lg:grid-cols-12"
+                  className="group grid grid-cols-1 focus-inset lg:grid-cols-12"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.08] bg-black lg:col-span-7 lg:aspect-auto lg:min-h-[420px] lg:border-b-0 lg:border-r">
                     <Image
@@ -769,27 +676,27 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                       aria-hidden="true"
                       className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d]/85 via-transparent to-black/30 lg:bg-gradient-to-r lg:from-transparent lg:via-transparent lg:to-[#0b0b0d]/45"
                     />
-                    <span className="absolute left-6 top-5 bg-[#080809]/75 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.44em] text-champagne backdrop-blur-sm md:left-8 md:top-6">
+                    <span className="absolute left-6 top-5 bg-[#080809]/75 px-3 py-1.5 text-xs uppercase tracking-[0.16em] text-champagne backdrop-blur-sm md:left-8 md:top-6">
                       Latest &middot; {featuredPost.category}
                     </span>
                   </div>
 
                   <div className="flex flex-col justify-between p-8 md:p-10 lg:col-span-5">
                     <div>
-                      <p className="mb-4 text-[0.62rem] uppercase tracking-[0.42em] text-muted-foreground/75">
+                      <p className="mb-4 text-xs uppercase tracking-[0.16em] text-muted-foreground">
                         {formatJournalDate(featuredPost.publishedAt)} &middot;{" "}
                         {featuredPost.readingTime}
                       </p>
                       <h3 className="mb-4 font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne sm:text-4xl">
                         {featuredPost.title}
                       </h3>
-                      <p className="font-serif text-lg font-light leading-relaxed text-foreground/75">
+                      <p className="font-serif text-lg font-normal leading-relaxed text-foreground/75">
                         {featuredPost.excerpt}
                       </p>
                     </div>
 
                     <div className="mt-10 flex items-center justify-between border-t border-white/[0.08] pt-6">
-                      <span className="text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
+                      <span className="text-xs uppercase tracking-[0.16em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
                         Read Essay
                       </span>
                       <span
@@ -815,7 +722,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                     <Link
                       href={`/blog/${featuredPost.slug}`}
                       data-magnetic
-                      className="group flex h-full flex-col justify-between focus-visible:outline-none"
+                      className="group flex h-full flex-col justify-between focus-inset"
                     >
                       <div>
                         <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-white/[0.08] bg-black">
@@ -830,27 +737,27 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                             aria-hidden="true"
                             className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-transparent to-black/30"
                           />
-                          <span className="absolute left-6 top-5 text-[0.6rem] uppercase tracking-[0.44em] text-champagne md:left-8 md:top-6">
+                          <span className="absolute left-6 top-5 bg-[#080809]/80 px-3 py-1.5 text-xs uppercase tracking-[0.16em] text-champagne backdrop-blur-sm md:left-8 md:top-6">
                             Featured &middot; {featuredPost.category}
                           </span>
                         </div>
 
                         <div className="p-8 pb-6 md:p-10 md:pb-8">
-                          <p className="mb-4 text-[0.62rem] uppercase tracking-[0.42em] text-muted-foreground/75">
+                          <p className="mb-4 text-xs uppercase tracking-[0.16em] text-muted-foreground">
                             {formatJournalDate(featuredPost.publishedAt)}{" "}
                             &middot; {featuredPost.readingTime}
                           </p>
                           <h3 className="mb-4 font-serif text-3xl font-light leading-[1.2] tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne sm:text-4xl">
                             {featuredPost.title}
                           </h3>
-                          <p className="max-w-xl font-serif text-lg font-light leading-relaxed text-foreground/75">
+                          <p className="max-w-xl font-serif text-lg font-normal leading-relaxed text-foreground/75">
                             {featuredPost.excerpt}
                           </p>
                         </div>
                       </div>
 
                       <div className="mx-8 mb-8 mt-6 flex items-center justify-between border-t border-white/[0.08] pt-6 md:mx-10 md:mb-10">
-                        <span className="text-xs uppercase tracking-[0.35em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
+                        <span className="text-xs uppercase tracking-[0.16em] text-foreground/90 transition-colors duration-300 group-hover:text-champagne">
                           Read Essay
                         </span>
                         <span
@@ -874,7 +781,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                       key={post.slug}
                       href={`/blog/${post.slug}`}
                       data-magnetic
-                      className="group flex flex-1 flex-col justify-between gap-6 py-8 transition-colors duration-300 focus-visible:outline-none"
+                      className="group flex flex-1 flex-col justify-between gap-6 py-8 transition-colors duration-300"
                     >
                       <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                         <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[2px] border border-white/10 bg-black sm:aspect-[4/3] sm:w-36">
@@ -892,11 +799,11 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="mb-3 flex items-center justify-between gap-2 text-[0.6rem] uppercase tracking-[0.4em]">
+                          <div className="mb-3 flex items-center justify-between gap-2 text-xs uppercase tracking-[0.16em]">
                             <span className="text-champagne/85">
                               {post.numeral} &middot; {post.category}
                             </span>
-                            <span className="text-muted-foreground/70">
+                            <span className="text-muted-foreground">
                               {post.readingTime}
                             </span>
                           </div>
@@ -904,13 +811,13 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                           <h3 className="mb-2.5 font-serif text-2xl font-light leading-snug tracking-wide text-foreground transition-colors duration-300 group-hover:text-champagne">
                             {post.title}
                           </h3>
-                          <p className="font-serif text-base font-light leading-relaxed text-foreground/65">
+                          <p className="font-serif text-base font-normal leading-relaxed text-foreground/65">
                             {post.excerpt}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-[0.65rem] uppercase tracking-[0.36em] text-muted-foreground">
+                      <div className="flex items-center justify-between text-xs uppercase tracking-[0.16em] text-muted-foreground">
                         <span>{formatJournalDate(post.publishedAt)}</span>
                         <span className="text-foreground/80 transition-all duration-300 group-hover:translate-x-1 group-hover:text-champagne">
                           Read {"\u2192"}
@@ -924,195 +831,31 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
           </div>
         </section>
 
-        {/* =========================================================
-            SECTION 03 — WATCH / YOUTUBE [WARM EDITORIAL WHITE]
-           ========================================================= */}
+        {/* YouTube, one line until there is a real video to show [WARM EDITORIAL WHITE] */}
         <section
-          id="watch"
-          aria-labelledby="watch-heading"
+          id="youtube"
+          aria-labelledby="youtube-heading"
           className="relative bg-[#f6f4ef] text-[#0d0d0f]"
         >
-          {(() => {
-            const activeEpisode =
-              YOUTUBE_EPISODES.find((ep) => ep.id === activeEpisodeId) ??
-              YOUTUBE_EPISODES[0]
-            return (
-              <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
-                <div
-                  data-reveal
-                  className="mb-16 flex flex-col justify-between gap-8 border-b border-black/10 pb-12 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 md:flex-row md:items-end"
-                >
-                  <div>
-                    <p className="mb-5 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
-                      <span>03</span>
-                      <span
-                        aria-hidden="true"
-                        className="h-px w-8 bg-[#8b693c]/45"
-                      />
-                      <span>YouTube</span>
-                    </p>
-                    <h2
-                      id="watch-heading"
-                      className="font-serif text-3xl font-light leading-[1.2] tracking-wide text-[#0d0d0f] md:text-5xl"
-                    >
-                      Behind the builds,
-                      <span className="mt-1 block text-[#0d0d0f]/50">
-                        recorded unscripted.
-                      </span>
-                    </h2>
-                  </div>
-
-                  <span className="inline-flex items-center gap-3 self-start border-b border-black/20 pb-2 text-xs uppercase tracking-[0.34em] text-[#0d0d0f]/75 md:self-end">
-                    <span>YouTube Channel &middot; Launching Soon</span>
-                    <span aria-hidden="true" className="text-[#8b693c]">
-                      {"\u2197"}
-                    </span>
-                  </span>
-                </div>
-
-                {/* Featured 16:9 Cinema Frame */}
-                <div
-                  data-reveal
-                  className="mb-10 opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
-                >
-                  <div className="group relative overflow-hidden rounded-[2px] border border-black/15 bg-[#0b0b0d] text-[#f5f3ef] shadow-[0_24px_60px_rgba(0,0,0,0.14)]">
-                    {/* Watchmaker corner ticks */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-3 z-20 h-3 w-3 border-l border-t border-champagne/60"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-3 top-3 z-20 h-3 w-3 border-r border-t border-champagne/60"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-3 left-3 z-20 h-3 w-3 border-b border-l border-champagne/60"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-3 right-3 z-20 h-3 w-3 border-b border-r border-champagne/60"
-                    />
-
-                    <div className="relative aspect-[16/9] w-full overflow-hidden">
-                      {/* Atmospheric monochrome still backdrop */}
-                      <Image
-                        src="/eddie-vo.jpg"
-                        alt=""
-                        fill
-                        sizes="(min-width: 1024px) 1056px, 100vw"
-                        className="object-cover object-[center_22%] opacity-30 transition-transform duration-1000 ease-out group-hover:scale-[1.03]"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#080809] via-[#080809]/45 to-[#080809]/70"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 [background:radial-gradient(65%_65%_at_50%_45%,transparent_10%,rgba(8,8,9,0.75)_100%)]"
-                      />
-
-                      {/* Top bar inside cinema stage */}
-                      <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5 text-[0.62rem] uppercase tracking-[0.42em] md:px-10 md:py-7">
-                        <span className="text-champagne">
-                          {activeEpisode.episode} &middot;{" "}
-                          {activeEpisode.category}
-                        </span>
-                        <span className="tabular-nums text-white/65">
-                          {activeEpisode.duration}
-                        </span>
-                      </div>
-
-                      {/* Centered Play Emblem */}
-                      <div className="absolute inset-0 z-10 flex items-center justify-center">
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/50 backdrop-blur-md transition-all duration-500 group-hover:scale-110 group-hover:border-champagne group-hover:bg-champagne/15 md:h-20 md:w-20">
-                          <span
-                            aria-hidden="true"
-                            className="ml-1 inline-block h-0 w-0 border-y-[7px] border-l-[12px] border-y-transparent border-l-white transition-colors duration-300 group-hover:border-l-champagne md:border-y-[8px] md:border-l-[14px]"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Bottom editorial caption */}
-                      <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-between gap-4 px-6 pb-6 md:flex-row md:items-end md:px-10 md:pb-9">
-                        <div className="max-w-2xl">
-                          <h3 className="font-serif text-2xl font-light leading-snug tracking-wide text-white sm:text-3xl md:text-4xl">
-                            {activeEpisode.title}
-                          </h3>
-                          <p className="mt-2.5 hidden max-w-xl font-serif text-base font-light leading-relaxed text-white/70 sm:block">
-                            {activeEpisode.summary}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-[0.62rem] uppercase tracking-[0.38em] text-champagne/90">
-                          Preview Placeholder
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Episode Selector Strip */}
-                <div
-                  data-reveal
-                  className="grid grid-cols-1 gap-6 opacity-0 translate-y-6 transition-all duration-1000 delay-150 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100 sm:grid-cols-2 lg:grid-cols-4"
-                >
-                  {YOUTUBE_EPISODES.map((ep) => {
-                    const isSelected = ep.id === activeEpisode.id
-                    return (
-                      <button
-                        key={ep.id}
-                        id={ep.id}
-                        type="button"
-                        data-magnetic
-                        onClick={() => setActiveEpisodeId(ep.id)}
-                        className={`group flex cursor-pointer flex-col border p-5 text-left transition-all duration-500 focus-visible:outline-none ${
-                          isSelected
-                            ? "border-[#8b693c] bg-white shadow-[0_6px_24px_rgba(0,0,0,0.06)]"
-                            : "border-black/10 bg-white/55 hover:border-black/30 hover:bg-white/90"
-                        }`}
-                      >
-                        <div className="mb-4 flex items-center justify-between text-[0.6rem] uppercase tracking-[0.4em]">
-                          <span
-                            className={
-                              isSelected
-                                ? "text-[#8b693c]"
-                                : "text-[#0d0d0f]/55"
-                            }
-                          >
-                            {ep.episode} &middot; {ep.category}
-                          </span>
-                          <span className="tabular-nums text-[#0d0d0f]/45">
-                            {ep.duration}
-                          </span>
-                        </div>
-
-                        <p className="font-serif text-lg font-light leading-snug tracking-wide text-[#0d0d0f] transition-colors duration-300 group-hover:text-[#8b693c]">
-                          {ep.title}
-                        </p>
-
-                        <span
-                          aria-hidden="true"
-                          className={`mt-5 block h-px origin-left transition-transform duration-500 ${
-                            isSelected
-                              ? "scale-x-100 bg-[#8b693c]"
-                              : "scale-x-0 bg-black/30 group-hover:scale-x-50"
-                          }`}
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })()}
+          <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-6 py-16 md:flex-row md:items-baseline md:px-12 md:py-20">
+            <h2
+              id="youtube-heading"
+              className="font-serif text-2xl font-light tracking-wide md:text-3xl"
+            >
+              Behind the builds, recorded unscripted.
+            </h2>
+            <p className="text-sm text-[#0d0d0f]/75">
+              YouTube channel launching soon
+            </p>
+          </div>
         </section>
 
         {/* =========================================================
-            SECTION 04 — ETHOS [OBSIDIAN BLACK]
+            SECTION 03 — STANDARDS [OBSIDIAN BLACK]
            ========================================================= */}
         <section
-          id="ethos"
-          aria-labelledby="ethos-heading"
+          id="standards"
+          aria-labelledby="standards-heading"
           className="relative bg-[#080809]/92 text-foreground"
         >
           <div className="mx-auto max-w-6xl px-6 py-28 md:px-12 md:py-40">
@@ -1120,21 +863,21 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
               data-reveal
               className="mb-24 max-w-4xl opacity-0 translate-y-6 transition-all duration-1000 data-[revealed=true]:translate-y-0 data-[revealed=true]:opacity-100"
             >
-              <p
-                id="ethos-heading"
-                className="mb-8 flex items-center gap-4 text-[0.65rem] uppercase tracking-[0.48em] text-champagne/90"
+              <h2
+                id="standards-heading"
+                className="mb-8 flex items-center gap-4 text-xs uppercase tracking-[0.16em] text-champagne/90"
               >
-                <span>04</span>
+                <span>03</span>
                 <span aria-hidden="true" className="h-px w-8 bg-champagne/40" />
                 <span>Standards</span>
-              </p>
+              </h2>
               <figure className="border-l border-champagne/35 pl-7 md:pl-12">
                 <blockquote className="font-serif text-3xl font-light leading-[1.35] tracking-wide text-foreground/95 sm:text-4xl md:text-[2.75rem]">
                   &ldquo;Good work doesn&apos;t need to shout. Build things that
                   load fast, hold up under pressure, and still look sharp five
                   years from now.&rdquo;
                 </blockquote>
-                <figcaption className="mt-6 text-[0.65rem] uppercase tracking-[0.42em] text-muted-foreground/70">
+                <figcaption className="mt-6 text-xs uppercase tracking-[0.16em] text-muted-foreground">
                   &mdash; Eddie Vo &middot; Operating Standards
                 </figcaption>
               </figure>
@@ -1160,14 +903,13 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                       type="button"
                       data-magnetic
                       aria-expanded={isOpen}
-                      onClick={() => setActivePrinciple(idx)}
-                      onMouseEnter={() => setActivePrinciple(idx)}
-                      className="flex w-full cursor-pointer flex-col gap-4 py-9 text-left transition-colors duration-300 focus-visible:outline-none md:flex-row md:items-baseline md:justify-between md:py-11"
+                      onClick={() => setActivePrinciple(isOpen ? null : idx)}
+                      className="flex w-full cursor-pointer flex-col gap-4 py-9 text-left transition-colors duration-300 md:flex-row md:items-baseline md:justify-between md:py-11"
                     >
                       <div className="flex items-baseline gap-6 md:w-5/12">
                         <span
                           className={`w-8 font-serif text-sm italic tracking-widest transition-colors duration-500 ${
-                            isOpen ? "text-champagne" : "text-champagne/55"
+                            isOpen ? "text-champagne" : "text-champagne/80"
                           }`}
                         >
                           {item.numeral}
@@ -1185,7 +927,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
 
                       <div className="flex items-start justify-between gap-6 pl-14 md:w-7/12 md:pl-0">
                         <div className="flex-1">
-                          <p className="text-xs uppercase tracking-[0.35em] text-muted-foreground">
+                          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
                             {item.subtitle}
                           </p>
                           <div
@@ -1195,7 +937,7 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
                                 : "mt-0 grid-rows-[0fr] opacity-0"
                             }`}
                           >
-                            <p className="overflow-hidden font-serif text-lg font-light leading-relaxed text-foreground/75">
+                            <p className="overflow-hidden font-serif text-lg font-normal leading-relaxed text-foreground/75">
                               {item.detail}
                             </p>
                           </div>
@@ -1226,11 +968,11 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
         </section>
 
         {/* =========================================================
-            SECTION 05 — CORRESPONDENCE [WARM EDITORIAL WHITE]
+            SECTION 04 — CONTACT [WARM EDITORIAL WHITE]
            ========================================================= */}
         <section
-          id="correspondence"
-          aria-labelledby="correspondence-heading"
+          id="contact"
+          aria-labelledby="contact-heading"
           className="relative bg-[#f6f4ef] text-[#0d0d0f]"
         >
           <div className="mx-auto max-w-4xl px-6 py-28 text-center md:px-12 md:py-40">
@@ -1240,101 +982,50 @@ export function EddieVoHero({ posts }: { posts: JournalPost[] }) {
             >
               <span
                 aria-hidden="true"
-                className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-[#8b693c]/55 to-transparent"
+                className="mb-10 h-12 w-px bg-gradient-to-b from-transparent via-[#73542b]/55 to-transparent"
               />
-              <p className="mb-5 text-[0.65rem] uppercase tracking-[0.48em] text-[#8b693c]">
-                05 &mdash; Contact
+              <p className="mb-5 text-xs uppercase tracking-[0.16em] text-[#73542b]">
+                04 &mdash; Contact
               </p>
               <h2
-                id="correspondence-heading"
+                id="contact-heading"
                 className="font-serif text-3xl font-light tracking-wide text-[#0d0d0f] sm:text-4xl md:text-5xl"
               >
                 Have something worth building?
               </h2>
-              <p className="mt-5 max-w-md font-serif text-lg font-light leading-relaxed text-[#0d0d0f]/65">
+              <p className="mt-5 max-w-md font-serif text-lg font-normal leading-relaxed text-[#0d0d0f]/75">
                 For agency work, software &amp; web projects, or a direct note
                 &mdash; reach out anytime.
               </p>
 
-              <div className="mt-12">
-                <MagneticWrapper>
-                  <button
-                    id="copy-email-btn"
-                    type="button"
-                    data-magnetic
-                    onClick={handleCopyEmail}
-                    className="group relative inline-flex min-h-12 cursor-pointer items-center gap-4 border border-black/20 bg-white/80 px-8 py-3.5 text-xs uppercase tracking-[0.36em] text-[#0d0d0f] transition-all duration-500 hover:border-[#0d0d0f] hover:bg-[#0d0d0f] hover:text-[#f6f4ef] focus-visible:border-[#8b693c] focus-visible:outline-none"
-                  >
-                    <span>
-                      {copiedEmail ? "Copied to clipboard" : "hello@eddievo.com"}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-[#8b693c] transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-champagne"
-                    >
-                      {copiedEmail ? "\u2713" : "\u2197"}
-                    </span>
-                  </button>
-                </MagneticWrapper>
+              <p className="mt-10 text-lg tracking-wide">hello@eddievo.com</p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+                <a
+                  id="email-link"
+                  href="mailto:hello@eddievo.com"
+                  data-magnetic
+                  className="inline-flex min-h-12 items-center border border-[#0d0d0f] bg-[#0d0d0f] px-8 text-sm text-[#f6f4ef] transition-colors duration-300 hover:border-[#73542b] hover:bg-[#73542b]"
+                >
+                  Email me
+                </a>
+                <button
+                  id="copy-email-btn"
+                  type="button"
+                  data-magnetic
+                  onClick={handleCopyEmail}
+                  className="inline-flex min-h-12 min-w-36 cursor-pointer items-center justify-center border border-black/30 px-8 text-sm transition-colors duration-300 hover:border-[#0d0d0f]"
+                >
+                  <span aria-live="polite">
+                    {copiedEmail ? "Copied" : "Copy address"}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
         </section>
       </main>
 
-      {/* =========================================================
-          FOOTER — Whisper-Quiet Editorial Colophon [OBSIDIAN BLACK]
-         ========================================================= */}
-      <footer className="relative z-10 border-t border-white/[0.08] bg-[#060607]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-8 px-6 py-12 md:flex-row md:px-12">
-          <div className="relative h-7 w-36 opacity-85">
-            <Image
-              src="/eddie-vo-signature.png"
-              alt="Eddie Vo signature"
-              fill
-              sizes="144px"
-              className="object-contain md:object-left"
-            />
-          </div>
-
-          <nav
-            aria-label="Footer navigation"
-            className="flex flex-wrap items-center justify-center gap-8 text-[0.65rem] uppercase tracking-[0.34em] text-muted-foreground"
-          >
-            <a
-              id="footer-link-company"
-              href="https://eddievo.co"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              Company {"\u2197"}
-            </a>
-            <Link
-              id="footer-link-journal"
-              href="/blog"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              Journal {"\u2192"}
-            </Link>
-            <Link
-              id="footer-link-about"
-              href="/about"
-              data-magnetic
-              className="transition-colors duration-300 hover:text-foreground"
-            >
-              Biography {"\u2192"}
-            </Link>
-          </nav>
-
-          <p className="flex items-center gap-3 text-[0.62rem] uppercase tracking-[0.4em] text-muted-foreground/65">
-            <span>&copy; {new Date().getFullYear()}</span>
-            <span>Eddie Vo &middot; Est. MCMLXXXVIII</span>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
@@ -1456,7 +1147,7 @@ function SpotlightTiltCard({
 
   const tickColor = isLight
     ? warm
-      ? "border-[#8b693c]/45 group-hover/card:border-[#8b693c]"
+      ? "border-[#73542b]/45 group-hover/card:border-[#73542b]"
       : "border-black/25 group-hover/card:border-black/70"
     : warm
       ? "border-champagne/40 group-hover/card:border-champagne/80"

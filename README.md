@@ -15,14 +15,15 @@ The official personal website of **Eddie Vo**, founder of [Eddie Vo, Company](ht
 
 - `/` (`app/page.tsx`, `components/eddie-vo-hero.tsx`) — Alternating Obsidian Black (`#080809`) and Warm Editorial White (`#f6f4ef`) sections:
   - **Hero** — Gaussian-splat portrait with drifting smoke and rising red sparks (`components/hero-stage.tsx`, assets in `public/hero/`, rebuild steps in `scripts/hero/README.md`). The still `public/eddie-vo.jpg` shows first, and stays for reduced motion or no WebGL. Flanked by split portals to `Eddie Vo, Company` and `About Eddie`
-  - **01 · Dualities** — Agency (`eddievo.co`) vs. Founder (`/about`)
+  - **01 · Agency & founder** — Agency (`eddievo.co`) vs. Founder (`/about`)
   - **02 · Journal** — Automatically pulls live posts from `lib/posts.ts` (full-width showcase for 1 post, featured + recent stack for 2+ posts)
-  - **03 · YouTube** — Video stage & episode selector
-  - **04 · Standards** — Operating standards & principles
-  - **05 · Contact** — One-click copy for `hello@eddievo.com`
+  - **YouTube** — One line until there is a real video to show
+  - **03 · Standards** — Operating standards & principles
+  - **04 · Contact** — Email link and copy button for `hello@eddievo.com`
 - `/blog` (`app/blog/page.tsx`, `components/journal-archive.tsx`) — Dedicated Journal archive with topic filters, live entry count, and featured lead card
 - `/blog/[slug]` (`app/blog/[slug]/page.tsx`) — Statically generated article pages with OpenGraph/Twitter metadata and `BlogPosting` JSON-LD
-- `/about` (`app/about/page.tsx`) — Founder biography & background
+- `/about` (`app/about/page.tsx`) — Founder biography & background. Build with `NEXT_PUBLIC_SHOW_GAPS=1` to see where facts from Eddie are still missing
+- Menu, header and footer shared by every page: `components/site-chrome.tsx`
 - `/sitemap.xml` & `/robots.txt` (`app/sitemap.ts`, `app/robots.ts`) — Dynamically includes all published blog posts
 
 ## Publishing Articles (VoSuite)
